@@ -1,11 +1,14 @@
 """Question (iteration 7): can ALL five goals be finished in a realistic playthrough, on several seeds, and when?
-Answer (seeds meadow hills a-f, 2026-12): structurally yes, "Own 60 hexes" is the bottleneck: the best tower layout owns
-70-99 land hexes, but this crude road-building bot owns only 45-67, finishing all goals on 2 of 8 seeds (after about 6
-min; bread and points are done by minute 5-7). Run it for the per-seed numbers.
-Method: a bot (towers need a road to their door, so it lays one first) plays inside the page against window.world with the game paused and `world.tick(0.1)` called in a loop:
-builds two towers, then the starter chain (common/chain.py), then from minute 2 every 10 s only builds watchtowers on the territory
-edge (road to the door first) while stone and planks allow, and a second quarry/woodcutter/mill chain is not added.
-Usage: make goals-reachable  (or PYTHONPATH=scripts python scripts/stages/iteration_7_goals_reachable.py [seed ...])
+Answer (8 seeds meadow hills a-f, balance of the goal-tuning pass): yes, all five goals are done on all 8 seeds, in 8-18
+simulated min on 7 seeds (the one-bakery chain makes 90 bread in 12 min at best) and 30 min on seed c, where only the
+chain-first layout works. "Own N hexes" (45% of the land, 40-47) is done within 2 min and is no longer the bottleneck.
+One chain scores 1030-1240 at the end (1 star); 2 stars (1300) took the second chain on 3 seeds. 3 stars is not shown here.
+Method: a bot plays inside the page against window.world with the game paused and `world.tick(0.1)` called in a loop: an
+opening watchtower (road to its door first), the starter chain (common/chain.py), then every 10 s a watchtower on the
+territory edge while stone and planks allow. Two layouts per seed (with and without the opening tower): the first that
+finishes is reported. Limits: it never fells forest to open land, `--extra-chains=N` builds extra chains but their mills
+often find no spot (no extra bread), one bakery caps bread, layouts are not searched beyond the two.
+Usage: make goals-reachable  (or PYTHONPATH=scripts python scripts/stages/iteration_7_goals_reachable.py [seed ...] [--extra-chains=N])
 Reusable across stages: no (iteration-7 goals and balance).
 """
 import sys
@@ -13,8 +16,10 @@ import sys
 from common import open_game, report
 from common.chain import BUILD_CHAIN_JS
 
-SEEDS = sys.argv[1:] or ["meadow", "hills", "a", "b", "c", "d", "e", "f"]
-BOT_JS = """({ maxMinutes, chainSrc }) => {
+ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
+EXTRA = next((int(a.split("=")[1]) for a in sys.argv if a.startswith("--extra-chains=")), 0)  # one more chain every 2 min: the "efficient" player, aiming at 2-3 stars
+SEEDS = ARGS or ["meadow", "hills", "a", "b", "c", "d", "e", "f"]
+BOT_JS = """({ maxMinutes, chainSrc, extra, opening }) => {
 const w = window.world
 const key = (h) => `${h.q},${h.r}`
 const DIRS = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]]
@@ -63,14 +68,16 @@ const upper = (() => {
   return own.size
 })()
 const doneAt = {}
-tower(); for (let i = 0; i < 100; i++) w.tick(0.1); tower() // opening: two towers first, so the chain cannot box the HQ in
+if (opening) tower() // opening: a tower first (a road may box the mill in on some seeds: then the layout without it is tried)
 const chain = (0, eval)(chainSrc)()
 for (let t = 0; t < maxMinutes * 600 && w.endState === 'playing'; t++) {
   w.tick(0.1)
-  if (t % 100 === 0 && t >= 1200) tower() // after 2 min: the mill has planted its fields, roads cannot cover them
+  if (t % 1200 === 0 && t / 1200 <= extra && t > 0) (0, eval)(chainSrc)()
+  if (t % 100 === 0) tower()
   for (const id of w.done) if (!(id in doneAt)) doneAt[id] = +(w.time / 60).toFixed(1)
 }
-return { chain, upper, doneAt, minutes: +(w.time / 60).toFixed(1), score: w.score, stars: w.stars, state: w.endState, owned: w.territoryCount(),
+const target = w.goals.find((g) => g.kind === 'hexes').target
+return { chain, upper, target, doneAt, minutes: +(w.time / 60).toFixed(1), score: w.score, stars: w.stars, state: w.endState, owned: w.territoryCount(),
   bread: w.made.bread, land: [...w.map.tiles.values()].filter((t) => t.terrain !== 'water').length, stock: w.stock }
 }"""
 
@@ -82,11 +89,17 @@ with open_game() as (page, problems):
         page.wait_for_timeout(400)  # the end screen DOM appears at the next 200 ms UI tick
         if page.query_selector("#endscreen button"):
             page.click("#endscreen button")
-        page.fill("#seedbar input", seed)
-        page.click("[data-go]")
-        page.wait_for_timeout(300)
-        res = page.evaluate(BOT_JS, {"maxMinutes": 60, "chainSrc": BUILD_CHAIN_JS})
+        for opening in (True, False):  # two layouts per seed; the first that finishes is reported
+            page.fill("#seedbar input", seed)
+            page.click("[data-go]")
+            page.wait_for_timeout(300)
+            res = page.evaluate(BOT_JS, {"maxMinutes": 60, "chainSrc": BUILD_CHAIN_JS, "extra": EXTRA, "opening": opening})
+            if res["state"] == "end":
+                break
+        res["opening"] = opening
         print(seed, res)
-        if res["upper"] < 60:
-            problems.append(f"{seed}: 'Own 60 hexes' is impossible, even the best tower layout owns {res['upper']}")
+        if res["upper"] < res["target"]:
+            problems.append(f"{seed}: the hex goal ({res['target']}) is impossible, even the best tower layout owns {res['upper']}")
+        if res["state"] != "end":
+            problems.append(f"{seed}: not all goals done after 60 min: {sorted(res['doneAt'])} (the bot is crude, see its limits above)")
 report(problems, f"the hex goal is reachable on seeds {SEEDS} (the bot itself is crude: see the printed doneAt)")

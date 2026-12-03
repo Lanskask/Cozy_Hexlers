@@ -44,6 +44,11 @@ def world(page: Page, expr: str = "window.world.stock") -> Any:
     return page.evaluate(f"() => ({expr})")
 
 
+def finish_goals(page: Page) -> None:
+    """Force the end screen: only the points goal is left and its target is reached (needs a fresh, empty island)."""
+    page.evaluate("() => { const w = window.world; w.goals = w.goals.filter((g) => g.kind === 'points'); w.production = w.goals[0].target }")
+
+
 def report(problems: list[str], ok_message: str) -> None:
     """Print problems to stderr and exit 1, or print the OK message."""
     if problems:

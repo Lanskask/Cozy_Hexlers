@@ -47,7 +47,7 @@ describe('long determinism', () => {
   it('reloading every 137 ticks for 9000 ticks gives the same world, through end screen, sandbox and a demolish', () => {
     const script = (w: World, i: number) => {
       if (i === 40) w.goals = w.goals.filter((g) => g.kind === 'points')
-      if (i === 40) w.production += 400
+      if (i === 40) w.production = w.goals[0].target // the one goal left: points
       if (i === 55) w.keepBuilding()
       if (i === 60) w.demolish([...w.buildings.values()].at(-1)!.hex)
     }
@@ -67,7 +67,7 @@ describe('long determinism', () => {
       expect(a.endState).toBe('sandbox')
       if (seed === 'hills') expect(fields).toBeGreaterThan(0) // this island fits the whole chain with a mill field
     }
-  })
+  }, 30_000) // about 5 s when the whole suite runs in parallel: the default limit is too tight
 })
 
 describe('more hostile files', () => {

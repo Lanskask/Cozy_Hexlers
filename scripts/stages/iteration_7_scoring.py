@@ -5,7 +5,7 @@ Usage: make verify (or PYTHONPATH=scripts python scripts/stages/iteration_7_scor
 Writes dist-score.png (chain running, goals panel, a "+N" pop-up if one is on screen), dist-preview.png (hover preview)
 and dist-end.png (end screen).
 """
-from common import open_game, report, shot, world
+from common import finish_goals, open_game, report, shot, world
 from common.chain import BUILD_CHAIN_JS
 
 with open_game() as (page, problems):
@@ -31,7 +31,7 @@ with open_game() as (page, problems):
         problems.append(f"score not shown or zero: {score} / {hud}")
     if len(goals) < 3:
         problems.append("goals panel is empty")
-    if any(g == "Bake 30 bread 0/30" for g in goals):
+    if any(g.startswith("Bake") and g.endswith(" 0/" + g.split("/")[-1]) for g in goals):
         problems.append("bread goal did not move: " + str(goals))
     shot(page, "dist-score.png")
 
@@ -52,7 +52,7 @@ with open_game() as (page, problems):
         problems.append("no woodcutter spot")
 
     # Force-complete the goals to see the end screen; it must show once and "Keep building" must close it.
-    page.evaluate("() => { const w = window.world; w.goals = w.goals.filter((g) => g.kind === 'points'); w.production = 1000 }")
+    finish_goals(page)
     page.wait_for_timeout(600)
     shows = world(page, "document.querySelectorAll('#endscreen').length")
     shot(page, "dist-end.png")

@@ -1,10 +1,10 @@
 .DEFAULT_GOAL := help
 PY := PYTHONPATH=scripts scripts/.venv/bin/python
 
-.PHONY: size-study help setup scripts-setup scripts-test goals-reachable assets dev build test lint verify screenshot open
+.PHONY: size-study soak help setup scripts-setup scripts-test goals-reachable assets dev build test lint verify screenshot open
 
 help: ## Show this help
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
 
 setup: ## Install dependencies
 	bun install
@@ -43,6 +43,9 @@ verify: build ## Headless Chrome on dist/index.html: no console errors, then the
 	$(PY) scripts/stages/iteration_9_saves.py
 	$(PY) scripts/stages/iteration_9_verifier.py
 
+soak: build ## 10 simulated minutes in headless Chrome: DOM nodes and bubbles stay bounded
+	$(PY) scripts/stages/iteration_8_soak.py
+
 screenshot: build ## Screenshot the built game into dist-screenshot.png
 	$(PY) scripts/screenshot.py
 
@@ -50,5 +53,4 @@ open: build ## Build and open the game in the default browser
 	open dist/index.html
 
 size-study: ## Build the throwaway study page and render the size/footprint screenshots into docs/size-study/
-	bunx vite build --config vite.study.config.ts
 	$(PY) scripts/stages/size_study.py

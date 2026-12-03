@@ -3,7 +3,7 @@ import {
   START_STOCK, TERRITORY_RADIUS, TOWER_RADIUS, DELIVERY_POINTS, type BuildingType, type Item,
 } from '../content/balance'
 import { BARKS, CARRIER_BARKS, missingBark, pick } from '../content/barks'
-import { GOALS, type Goal } from '../content/goals'
+import { goalsFor, type Goal } from '../content/goals'
 import { updateGoals } from './goals'
 import { missingInput } from './info'
 import { makeRng, type Rng } from './rng'
@@ -103,7 +103,7 @@ export class World {
   gains: Gain[] = []
   /** Items made by buildings so far. */
   made: Record<Item, number> = { log: 0, plank: 0, stone: 0, grain: 0, flour: 0, bread: 0 }
-  goals: Goal[] = GOALS
+  goals: Goal[]
   done = new Set<string>()
   /** playing -> end (all goals done, the end screen shows) -> sandbox (after "Keep building"); never goes back. */
   endState: 'playing' | 'end' | 'sandbox' = 'playing'
@@ -122,6 +122,7 @@ export class World {
 
   constructor(public map: GameMap) {
     this.barkRng = makeRng(`${map.seed}:barks`)
+    this.goals = goalsFor([...map.tiles.values()].filter((t) => t.terrain !== 'water').length)
     this.carriers = Array.from({ length: START_CARRIERS }, (_, id) => this.newCarrier(id))
     for (const [k, t] of map.tiles) if (t.terrain === 'forest') this.trees.set(k, FOREST_TREES)
   }

@@ -11,7 +11,7 @@ import json
 import tempfile
 from pathlib import Path
 
-from common import open_game, report, shot, world
+from common import finish_goals, open_game, report, shot, world
 from common.chain import BUILD_CHAIN_JS
 
 PANEL = "document.getElementById('savepanel')"
@@ -111,10 +111,10 @@ with tempfile.TemporaryDirectory() as tmp:
         status = world(page, "document.querySelector('#savebar [data-status]').textContent")
         if "unavailable" not in status or world(page, "typeof window.world") != "object":
             problems.append(f"no visible fallback message: {status}")
-        page.evaluate("() => { const w = window.world; w.goals = w.goals.filter((g) => g.kind === 'points'); w.production = 700 }")
+        finish_goals(page)
         page.wait_for_timeout(600)
         end = world(page, "document.getElementById('endscreen')?.textContent")
-        if not end or "Best on this seed: 700" not in end:
+        if not end or f"Best on this seed: {world(page, 'window.world.goals[0].target')}" not in end:
             problems.append(f"end screen does not show the best score: {end}")
         page.click("[data-save='1']")
         if "Could not save" not in world(page, f"{PANEL}.textContent"):

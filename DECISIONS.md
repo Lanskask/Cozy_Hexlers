@@ -218,3 +218,24 @@
   `make verify` are unaffected (my requirement: do not change shipped behaviour).
 - **Labels and the contact sheet are HTML overlays**, screenshotted in Chrome, so no Pillow dependency is added (YAGNI).
 - **Screenshots are committed** in `docs/size-study/` because the study's deliverable is the pictures.
+
+## Final polish (branch `feature/final-polish`)
+
+- **Goal tuning, first pass: NEEDS HUMAN PLAYTESTING.** Every number below was tuned against the crude bot of
+  `make goals-reachable`, not against a person. Before: "Own 60 hexes" was done on 2 of 8 seeds, bread and points in 5-7
+  min, 800 / 1200 stars out of reach. After (bot, 8 seeds): all five goals done on all 8 seeds, in 8-18 min on seven and
+  30 min on seed c (the bot's mill is boxed in unless it skips the opening tower); one chain scores 1030-1240 at the
+  end.
+- **"Own N hexes" is computed per map**: `goalsFor(land)` in `content/goals.ts` sets N to `HEX_GOAL_SHARE` (45%) of the
+  island's land hexes (40-47 on the 8 seeds). Reason: a fixed 60 was impossible for the bot on small islands (it owned
+  42-75 of 88-105 land hexes, because roads and towers need meadow and the bot never fells forest); a share follows the
+  island. `World.goals` is filled from it in the constructor. The goal is now met within 2 min: the pacing comes from
+  bread and points.
+- **Bread 90, points 1000.** One bakery makes a loaf every 8 s, so 90 bread is 12 min at best plus the build-up: the bot
+  finishes in about 13 min. Stars: 1300 (2) and 1800 (3) at the end. One plain chain earns 1030-1240 (1 star); a second
+  chain raised it to 1300-1650 on 4 seeds (2 stars on one). 3 stars is not shown by the bot, a guess.
+- **The bot got two layouts per seed** (opening tower or not) and `common/chain.py` places buildings anywhere in the
+  territory, not only within 3 hexes of the HQ. Limits: it never fells forest to open land, extra chains rarely find a
+  spot for their mill, and it does not search layouts beyond the two.
+- **The long determinism test sets the points goal's own target** instead of a literal 400, and has a 30 s timeout (5 s
+  default was borderline in a parallel run).

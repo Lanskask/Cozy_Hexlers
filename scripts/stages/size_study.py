@@ -2,7 +2,7 @@
 Reusable across stages: no. It renders the throwaway `study.html` page (built into `dist-study/` by `make size-study`);
 the game build is not touched. Draws the real GLB models, no simulation.
 Answer: see docs/SIZE_STUDY.md; the pictures land in docs/size-study/*.png (contact sheet: 00_contact_sheet.png).
-Usage: make size-study
+Usage: make size-study (this script builds the study page first, `bunx vite build --config vite.study.config.ts`)
 """
 import json
 import math
@@ -185,6 +185,7 @@ def compose(page, name, images, cols, w):
 
 
 def main():
+    run("bunx", "vite", "build", "--config", "vite.study.config.ts")
     OUT.mkdir(parents=True, exist_ok=True)
     with open_game(url=STUDY.as_uri(), wait_ms=500, **{"width": 1280, "height": 800}) as (page, problems):
         meadow = set(page.evaluate("() => window.study.meadow('meadow')"))

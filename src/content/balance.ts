@@ -1,5 +1,6 @@
 /** All tunable numbers live here. First-pass values; we tune by playing. */
 export const TERRITORY_RADIUS = 3 // hexes owned by the headquarters
+export const HEX_GOAL_SHARE = 0.45 // "Own N hexes": N is this share of the island's land hexes
 export const TOWER_RADIUS = 2 // hexes a finished watchtower adds around itself
 export const START_CARRIERS = 8
 export const CARRIER_SPEED = 1.5 // hexes per second
@@ -33,7 +34,7 @@ export const POINTS = {
   perRock: 2, // quarry: per rock hex in range
   perField: 3, // mill: per field it planted
   bakeryNextToMill: 10, // bakery: per mill next to it
-  stars: [0, 800, 1200], // score needed for 1, 2 and 3 stars (finishing all goals is already 1 star)
+  stars: [0, 1300, 1800], // score at the end for 1, 2 and 3 stars (finishing all goals is already 1 star)
 }
 /** Production points: per item delivered from a building (to a building or the HQ). */
 export const DELIVERY_POINTS: Record<Item, number> = { log: 1, plank: 2, stone: 2, grain: 1, flour: 2, bread: 5 }
