@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 PY := PYTHONPATH=scripts scripts/.venv/bin/python
 
-.PHONY: verify-firefox size-study soak help setup scripts-setup scripts-test goals-reachable assets dev build test lint verify screenshot open
+.PHONY: goals-excellent verify-firefox size-study soak help setup scripts-setup scripts-test goals-reachable assets dev build test lint verify screenshot open
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -18,6 +18,9 @@ scripts-test: ## Run the tests of scripts/common
 
 goals-reachable: build ## Bot plays several seeds in headless Chrome: is the hex goal reachable, when are goals done
 	$(PY) scripts/stages/iteration_7_goals_reachable.py
+
+goals-excellent: build ## Bot plus spammed quarries/woodcutters must reach 3 stars on hills and b
+	$(PY) scripts/stages/iteration_7_goals_reachable.py --excellent --min-stars=3 hills b
 
 assets: ## Copy the models listed in src/assets/catalog.ts from assets-raw/
 	$(PY) scripts/copy_assets.py
