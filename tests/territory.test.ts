@@ -33,6 +33,12 @@ describe('territory', () => {
     expect(w.owns({ q: 3, r: 0 })).toBe(true)
     expect(w.owns({ q: 4, r: 0 })).toBe(false)
   })
+  it('counts only land hexes: water and off-map hexes inside a disc are not counted', () => {
+    const m = map()
+    m.tiles.set('1,0', { terrain: 'water', hill: false })
+    m.tiles.delete('0,3')
+    expect(new World(m).territoryCount()).toBe(35)
+  })
   it('does not grow while the watchtower is a construction site', () => {
     const w = withSite()
     expect(w.territoryCount()).toBe(37)

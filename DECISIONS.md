@@ -116,3 +116,5 @@
   scale (see the Castle Kit decision above). Placeholder fallback is unchanged.
 - **The stage script tries a few seeds** until a tower fits on the edge of the territory: on the default island
   mountains block the way east, so the tower would only add 3 hexes.
+- **`territoryCount()` counts land hexes only** (tiles that exist and are not water); `owned`, `owns` and the border
+  still cover the whole discs. Reason: a tower on the shore would otherwise add sea hexes to the "Own N hexes" goal.

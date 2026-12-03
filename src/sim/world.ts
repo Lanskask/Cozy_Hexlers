@@ -115,7 +115,8 @@ export class World {
     return this.ownedCache
   }
   owns = (h: Hex) => this.owned.has(hexKey(h))
-  territoryCount = () => this.owned.size
+  /** Owned land hexes (water and off-map hexes inside a disc do not count). */
+  territoryCount = () => [...this.owned].filter((k) => { const t = this.map.tiles.get(k)?.terrain; return t && t !== 'water' }).length
   private territoryChanged() {
     this.ownedCache = null
     this.territoryRev++
