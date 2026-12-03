@@ -23,3 +23,17 @@ def test_report_exit_codes(capsys):
     assert e.value.code == 1
     report([], "fine")
     assert "OK: fine" in capsys.readouterr().out
+
+
+def test_console_error_makes_report_fail(tmp_path):
+    """The path `make verify` relies on: a page that logs console.error ends in exit code 1."""
+    from common import open_game
+
+    page_file = tmp_path / "bad.html"
+    page_file.write_text("<script>console.error('boom')</script>")
+    with open_game(wait_ms=200, url=page_file.as_uri()) as (_, problems):
+        pass
+    assert problems == ["error: boom"]
+    with pytest.raises(SystemExit) as e:
+        report(problems, "x")
+    assert e.value.code == 1

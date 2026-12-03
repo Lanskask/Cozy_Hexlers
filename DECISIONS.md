@@ -7,7 +7,7 @@
 | Castle Kit is not used yet                                                       | HQ and watchtower exist in Hexagon Kit at the right scale; flags can come in a later iteration      |
 | Models are copied by `scripts/copy_assets.py` with `gltf-transform cp`           | Kenney GLBs reference an external `colormap.png`; embedding it is required for the file:// build    |
 | Single-file build via `vite-plugin-singlefile`                                   | Requirement: `dist/index.html` works by double-click (file://)                                      |
-| Headless check uses `playwright-core` with the installed Google Chrome           | Avoids downloading a browser; measured: build opens with no console errors                          |
+| Headless check uses Python `playwright` with the installed Google Chrome         | Avoids downloading a browser; `playwright-core` (Node) was removed, nothing used it                 |
 | Hex tile width is 1.0, pointy-top; row spacing is sqrt(3)/2                      | Measured from Kenney tiles with `scripts/inspect_glb.py`                                            |
 | Unused kit folder `assets-raw/Kenney Donation version 1b` is ignored             | It contains audio; sound is out of scope                                                            |
 

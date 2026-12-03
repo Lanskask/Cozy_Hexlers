@@ -13,9 +13,10 @@ from .project import DIST_HTML, ROOT
 
 
 @contextmanager
-def open_game(wait_ms: int = 3000, width: int = 1000, height: int = 700) -> Iterator[tuple[Page, list[str]]]:
-    """Yield (page, problems). `problems` collects console errors/warnings and uncaught page errors."""
-    if not DIST_HTML.exists():
+def open_game(wait_ms: int = 3000, width: int = 1000, height: int = 700, url: str | None = None) -> Iterator[tuple[Page, list[str]]]:
+    """Yield (page, problems). `problems` collects console errors/warnings and uncaught page errors.
+    `url` replaces dist/index.html (used by the tests to open a throwaway page)."""
+    if not url and not DIST_HTML.exists():
         sys.exit(f"{DIST_HTML} missing: run `make build` first")
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome")
@@ -24,7 +25,7 @@ def open_game(wait_ms: int = 3000, width: int = 1000, height: int = 700) -> Iter
             problems: list[str] = []
             page.on("console", lambda m: m.type in ("error", "warning") and problems.append(f"{m.type}: {m.text}"))
             page.on("pageerror", lambda e: problems.append(f"pageerror: {e}"))
-            page.goto(DIST_HTML.as_uri())
+            page.goto(url or DIST_HTML.as_uri())
             page.wait_for_timeout(wait_ms)
             yield page, problems
         finally:

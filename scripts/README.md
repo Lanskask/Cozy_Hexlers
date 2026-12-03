@@ -13,7 +13,7 @@ scripts through `make` (it sets `PYTHONPATH=scripts` so `stages/` can import `co
 | `copy_assets.py`                   | Copies models listed in `src/assets/catalog.ts` from `assets-raw/` via gltf-transform | `make assets`                         | yes: driven by catalog               |
 | `inspect_glb.py`                   | Prints bounding box and animations of GLB files                                       | `python scripts/inspect_glb.py f.glb` | yes: any model                       |
 | `stages/iteration_5_full_chain.py` | Builds roads and the full chain, asserts planks > 26 and bread > 0, takes 3 shots     | `make verify` (second step)           | no: iteration-5 numbers and UI names |
-| `tests/test_common.py`             | Tests for `common/` (root path, `run`, `report`)                                      | `make scripts-test`                   | yes: tests the shared code           |
+| `tests/test_common.py`             | Tests for `common/` (root path, `run`, `report`, a console error makes the run fail)  | `make scripts-test`                   | yes: tests the shared code           |
 
 For a new iteration copy `stages/iteration_5_full_chain.py` to `stages/iteration_N_*.py`, change the assertions, and
 point `make verify` at it.
@@ -22,7 +22,7 @@ point `make verify` at it.
 
 - `ROOT`, `DIST_HTML`: project root and `dist/index.html` as `Path`.
 - `run(*cmd)`: run a command (for example `bunx ...`) in the project root, raise on failure.
-- `open_game(wait_ms=3000, width=1000, height=700)`: context manager yielding `(page, problems)`; loads
+- `open_game(wait_ms=3000, width=1000, height=700, url=None)`: context manager yielding `(page, problems)`; loads
   `dist/index.html` over `file://` in headless Chrome and collects console errors, warnings and page errors into
   `problems`.
 - `world(page, expr)`: evaluate a JS expression such as `window.world.stock` and return Python data.
