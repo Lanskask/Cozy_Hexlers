@@ -118,3 +118,31 @@
   mountains block the way east, so the tower would only add 3 hexes.
 - **`territoryCount()` counts land hexes only** (tiles that exist and are not water); `owned`, `owns` and the border
   still cover the whole discs. Reason: a tower on the shore would otherwise add sea hexes to the "Own N hexes" goal.
+
+## Iteration 7: scoring and goals
+
+- **Adjacency points live on the building** (`Building.points`, recalculated every tick by `refreshScore`): woodcutter 2
+  per forest hex in range, quarry 2 per rock hex, mill 3 per field it planted, bakery 10 per mill next to it. The score
+  is the banked production points plus the sum of these. Reason: "recalculated as the map changes" and the numbers sit
+  in `balance.ts` (`POINTS`). Demolishing a building takes its points away, so placing and demolishing cannot be farmed.
+- **A felled forest hex still counts** (the woodcutter looks at `World.trees` keys, i.e. every hex that was forest).
+  Reason: otherwise the score would fall while the woodcutter works, which is not cozy.
+- **The bakery bonus belongs to the bakery** and counts per adjacent mill, whichever was built first. The preview of a
+  mill therefore includes the bonus of bakeries already next to it. Test: preview equals the score gained by placing.
+- **Production points are paid per item delivered from a building** (log 1, plank 2, stone 2, grain 1, flour 2, bread 5;
+  `DELIVERY_POINTS`), not for stock leaving the HQ. Reason: paying HQ-to-site shipments would reward building, not
+  producing.
+- **Pop-ups and the preview are DOM** (`ui/popups.ts`, CSS animation, `scene.project` gives the screen position). The
+  sim only records `World.gains` (hex and points), read by index like `cleared`. Reason: simplest, and no sprites
+  needed.
+- **Goals are one fixed list for every map** (`content/goals.ts`: 30 bread, 60 hexes, 500 points, every quarry
+  connected, a watchtower); the brief asks for 3-5. A finished goal stays finished (latched in `World.done`), because
+  the owned hex count can shrink when a tower is demolished. "Connect every quarry" needs at least one quarry.
+  `World.goals` is a field so tests can use a short list.
+- **End state is `playing -> end -> sandbox`** (`World.endState`): `end` is set once when the last goal is done, with
+  the stars frozen at that score; "Keep building" sets `sandbox`, which never goes back. A new seed makes a new `World`,
+  so score, goals and end state reset. Stars: 1 for finishing, 2 at 800, 3 at 1200 points (`POINTS.stars`).
+- **All numbers are first guesses.** Goal targets, points and star thresholds are tuned by playing, aiming at 15-20
+  minutes per map; the stage script only shows the chain earning about 60 points in the first minute at x3 speed, which
+  is not a measurement of a full map.
+- **`BUILD_CHAIN_JS` moved to `scripts/common/chain.py`** so the iteration 5 and 7 stage scripts share it.
