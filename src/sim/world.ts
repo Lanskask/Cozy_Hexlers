@@ -1,5 +1,5 @@
-import { CARRIER_SPEED, START_CARRIERS, TERRITORY_RADIUS } from '../content/balance'
-import { hexDistance, type Hex } from './hex'
+import { BUILDINGS, CARRIER_SPEED, START_CARRIERS, TERRITORY_RADIUS, type BuildingType } from '../content/balance'
+import { hexDistance, hexesInRadius, type Hex } from './hex'
 import { hexKey, neighbours, type GameMap } from './mapgen'
 
 /** A carrier walks `path` hex by hex; `t` (0..1) is the progress from `at` to `path[0]`. */
@@ -10,9 +10,17 @@ export interface Carrier {
   t: number
 }
 
+/** `entrance` indexes `neighbours(hex)`: the adjacent hex where a road can connect. */
+export interface Building {
+  type: BuildingType
+  hex: Hex
+  entrance: number
+}
+
 /** The live game state. Pure: no Three.js, no DOM. */
 export class World {
   roads = new Set<string>()
+  buildings = new Map<string, Building>()
   carriers: Carrier[]
 
   constructor(public map: GameMap) {
@@ -28,9 +36,43 @@ export class World {
       this.map.tiles.get(key)?.terrain === 'meadow' &&
       !this.isHq(h) &&
       !this.roads.has(key) &&
+      !this.buildings.has(key) &&
       hexDistance(h, this.map.hq) <= TERRITORY_RADIUS &&
       neighbours(h).some((n) => this.isHq(n) || this.roads.has(hexKey(n)))
     )
+  }
+
+  /** Direction of the entrance: an adjacent road or the HQ if there is one, else any free meadow neighbour; -1 if none. */
+  private entranceFor(h: Hex): number {
+    const ns = neighbours(h)
+    const free = (n: Hex) => this.map.tiles.get(hexKey(n))?.terrain === 'meadow' && !this.buildings.has(hexKey(n)) && !this.isHq(n)
+    const linked = ns.findIndex((n) => this.isHq(n) || this.roads.has(hexKey(n)))
+    return linked >= 0 ? linked : ns.findIndex(free)
+  }
+
+  canPlace(type: BuildingType, h: Hex): boolean {
+    const key = hexKey(h)
+    const near = BUILDINGS[type].near
+    return (
+      this.map.tiles.get(key)?.terrain === 'meadow' &&
+      !this.isHq(h) &&
+      !this.roads.has(key) &&
+      !this.buildings.has(key) &&
+      hexDistance(h, this.map.hq) <= TERRITORY_RADIUS &&
+      (!near || hexesInRadius(h, near.radius).some((n) => this.map.tiles.get(hexKey(n))?.terrain === near.terrain)) &&
+      this.entranceFor(h) >= 0
+    )
+  }
+
+  /** Instant for now (no cost is taken: there is no stock until iteration 4). */
+  place(type: BuildingType, h: Hex): boolean {
+    if (!this.canPlace(type, h)) return false
+    this.buildings.set(hexKey(h), { type, hex: h, entrance: this.entranceFor(h) })
+    return true
+  }
+
+  demolish(h: Hex): boolean {
+    return this.buildings.delete(hexKey(h))
   }
 
   /** Builds a road on a free hex (a carrier inspects it), or removes the road that is there. */

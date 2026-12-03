@@ -37,3 +37,16 @@
 - **Simulation runs at 10 ticks per second** (brief) with an accumulator in the render loop; carriers are drawn at their
   sim position without extra smoothing.
 - `window.world` is exposed so `scripts/verify-build.mjs` can check that clicks really built roads.
+
+## Iteration 2: placing and demolishing buildings
+
+- **Placing is free and instant.** There is no stock until iteration 4; the menu shows the costs from `balance.ts` but
+  nothing is deducted. Demolish gives no refund yet. Reason: the brief says "instant for now".
+- **Entrance is a direction index into `neighbours(hex)`.** Chosen at placement: an adjacent road or the HQ if there is
+  one, else the first free meadow neighbour; a hex with no such neighbour is refused. The model is turned to face it.
+  Reason: simplest data that iteration 4 can use to route carriers.
+- **Roads and buildings never share a hex**, checked on both sides (`canPlace`, `canBuildRoad`).
+- **"Needs nearby" is enforced** for woodcutter (forest within 2) and quarry (rocks within 2). The mill's "free meadow
+  around it" is not checked until iteration 5, when it plants fields.
+- **The tool state lives in `src/main.ts`**; `src/ui/buildMenu.ts` only draws buttons and reports the chosen tool. Keys:
+  R road, X demolish, Esc or right-click off.

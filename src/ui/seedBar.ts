@@ -5,7 +5,7 @@ export function createSeedBar(initial: string, onSeed: (seed: string) => void) {
   bar.innerHTML = `
     <label>Seed <input type="text" maxlength="24" spellcheck="false"></label>
     <button data-go>New island</button><button data-dice title="Random seed">🎲</button>
-    <div class="hint">WASD / right-drag: move · wheel: zoom · Q/E: rotate<br>Road tool (R): click to build or remove · Esc: off</div>`
+    <div class="hint">WASD / right-drag: move · wheel: zoom · Q/E: rotate<br>Build menu below: pick a tool, click a hex · R road · X demolish · Esc/right-click: off</div>`
   const input = bar.querySelector('input')!
   const apply = (seed: string) => { input.value = seed; onSeed(seed) }
   const go = () => apply(input.value.trim() || initial)

@@ -15,9 +15,11 @@ Run `make` to list the commands. The usual ones:
 
 ## Playing
 
-Type a seed to get a different island. WASD or right-drag moves, the wheel zooms, Q/E rotate. Press `R` for the road
-tool: click a free meadow hex next to the headquarters (or another road) to build a road, click a road to remove it.
-Right-click or `Esc` puts the tool away.
+Type a seed to get a different island. WASD or right-drag moves, the wheel zooms, Q/E rotate. Use the bar at the bottom:
+pick a building (costs are shown, but nothing is spent yet) and click a free meadow hex inside the gold border; green
+means it fits, red means it does not. Woodcutters need forest and quarries need rocks within 2 hexes. `R` is the road
+tool (click a free meadow hex next to the headquarters or another road to build, click a road to remove), `X` is
+demolish. Right-click or `Esc` puts the tool away.
 
 ## Assets
 
