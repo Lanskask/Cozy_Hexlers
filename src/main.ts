@@ -1,3 +1,6 @@
-import { startTestScene } from './render/testScene'
+import { generateMap } from './sim/mapgen'
+import { startScene } from './render/scene'
+import { createSeedBar } from './ui/seedBar'
 
-startTestScene(document.getElementById('game') as HTMLCanvasElement)
+const scene = startScene(document.getElementById('game') as HTMLCanvasElement)
+createSeedBar('meadow', (seed) => scene.setMap(generateMap(seed)))
