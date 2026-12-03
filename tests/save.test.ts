@@ -8,7 +8,7 @@ import type { BuildingType } from '../src/content/balance'
 const run = (w: World, ticks: number) => {
   for (let i = 0; i < ticks; i++) w.tick(0.1)
 }
-const text = (w: World, at = 0) => JSON.stringify(serialise(w, at))
+const text = (w: World, at = 1.8e12) => JSON.stringify(serialise(w, at))
 const reload = (w: World) => parseSave(text(w))
 
 /** A real island with roads on rings 1-2 and one of each building on ring 3 (first spot that fits). */

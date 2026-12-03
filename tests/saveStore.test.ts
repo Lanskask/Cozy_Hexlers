@@ -8,7 +8,7 @@ const memory = (): KV & { data: Map<string, string> } => {
   const data = new Map<string, string>()
   return { data, getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v) }
 }
-const save = (seed: string, score = 0, at = 1) => {
+const save = (seed: string, score = 0, at = Date.now()) => {
   const w = new World(generateMap(seed))
   w.production = score
   return JSON.stringify(serialise(w, at))
@@ -32,7 +32,10 @@ describe('slots', () => {
   it('survive a new store on the same storage, and a corrupt slot just shows as empty', () => {
     const kv = memory()
     createSaveStore(kv).put('3', save('z', 5, 1234))
+    createSaveStore(kv).put('2', save('y'))
+    expect(createSaveStore(kv).info('2')?.savedAt).toBeGreaterThan(1.7e12) // a real clock reading
     expect(createSaveStore(kv).info('3')).toMatchObject({ seed: 'z', score: 5, savedAt: 1234 })
+    expect(createSaveStore(kv).info('3')).not.toBeNull()
     kv.setItem('hexlers.3', '{"__proto__":1}')
     expect(createSaveStore(kv).info('3')).toBeNull()
   })

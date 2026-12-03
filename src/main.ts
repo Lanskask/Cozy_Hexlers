@@ -11,6 +11,8 @@ import { createPopups } from './ui/popups'
 import { createBubbles } from './ui/bubbles'
 import { createInfoPanel } from './ui/infoPanel'
 import { createCredits } from './ui/credits'
+import { browserStorage, createSavePanel } from './ui/savePanel'
+import { createSaveStore } from './sim/saveStore'
 import type { Hex } from './sim/hex'
 
 const BUILD_KEYS = Object.keys(BUILDINGS) as BuildingType[] // keys 1-6
@@ -27,13 +29,16 @@ const info = createInfoPanel()
 createCredits()
 createBubbles((k) => scene.anchor(k), () => world)
 const menu = createBuildMenu((t) => ((tool = t), t && (selected = null)))
-createSeedBar('meadow', (seed) => {
-  world = new World(generateMap(seed))
+const show = (w: World) => {
+  world = w
   scene.setWorld(world)
   popups.reset(world)
   selected = null
   Object.assign(window, { world, scene }) // lets scripts/verify-build.mjs inspect the game
-})
+}
+const seedBar = createSeedBar('meadow', (seed) => show(new World(generateMap(seed))))
+const store = createSaveStore(browserStorage())
+createSavePanel({ store, getWorld: () => world, load: (w) => (show(w), seedBar.setSeed(w.map.seed)) })
 
 const ok = (h: Parameters<World['canPlace']>[1]) =>
   tool?.kind === 'road' ? world.roads.has(hexKey(h)) || world.canBuildRoad(h)
@@ -54,9 +59,11 @@ scene.on({
   },
 })
 setInterval(() => {
+  store.recordBest(world.map.seed, world.score)
+  seedBar.setBest(store.best(world.map.seed))
   hud.update(world)
   goals.update(world)
-  endScreen.update(world)
+  endScreen.update(world, store.best(world.map.seed))
   popups.update(world)
   info.update(world, selected)
 }, 200)

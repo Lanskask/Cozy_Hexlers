@@ -9,6 +9,7 @@ export const SAVE_VERSION = 1
 export const MAX_SAVE_BYTES = 1_000_000
 const MAX_JOBS = 2000
 const BIG = 1e9
+const MAX_EPOCH = 1e14 // milliseconds since 1970
 const ITEMS = Object.keys(START_STOCK) as Item[]
 const STATES: BuildState[] = ['site', 'building', 'idle', 'working', 'blocked']
 
@@ -98,7 +99,7 @@ function build(raw: unknown): World {
     return w.map.tiles.get(t.k)!.terrain === 'meadow' && t.k !== hexKey(w.map.hq) ? t : bad(`${what} is not on free meadow`)
   }
 
-  num(d.savedAt, 'savedAt'); num(d.score, 'score')
+  num(d.savedAt, 'savedAt', 0, MAX_EPOCH); num(d.score, 'score')
   w.time = num(d.time, 'time')
   w.production = int(d.production, 'production')
   Object.assign(w.stock, items(d.stock, 'stock', true))
@@ -241,7 +242,7 @@ export function readMeta(text: string): { seed: string; score: number; savedAt: 
   try {
     const d = obj(JSON.parse(text, (k, v) => (BANNED.has(k) ? bad('forbidden') : v)), 'save')
     if (d.version !== SAVE_VERSION) return null
-    return { seed: str(d.seed, 'seed', 24), score: num(d.score, 'score'), savedAt: num(d.savedAt, 'savedAt'), time: num(d.time, 'time') }
+    return { seed: str(d.seed, 'seed', 24), score: num(d.score, 'score'), savedAt: num(d.savedAt, 'savedAt', 0, MAX_EPOCH), time: num(d.time, 'time') }
   } catch {
     return null
   }
