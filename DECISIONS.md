@@ -5,10 +5,10 @@
 | One-hex buildings come from Hexagon Kit, not Fantasy Town Kit                    | Fantasy Town Kit is modular walls and roofs (no ready buildings); Hexagon Kit has one-hex buildings |
 | Sawmill uses `dirt-lumber`, bakery uses `building-house`, quarry `building-mine` | Closest available models; swap in `src/assets/catalog.ts`                                           |
 | Castle Kit is not used yet                                                       | HQ and watchtower exist in Hexagon Kit at the right scale; flags can come in a later iteration      |
-| Models are copied by `scripts/copy-assets.mjs` with `gltf-transform cp`          | Kenney GLBs reference an external `colormap.png`; embedding it is required for the file:// build    |
+| Models are copied by `scripts/copy_assets.py` with `gltf-transform cp`           | Kenney GLBs reference an external `colormap.png`; embedding it is required for the file:// build    |
 | Single-file build via `vite-plugin-singlefile`                                   | Requirement: `dist/index.html` works by double-click (file://)                                      |
 | Headless check uses `playwright-core` with the installed Google Chrome           | Avoids downloading a browser; measured: build opens with no console errors                          |
-| Hex tile width is 1.0, pointy-top; row spacing is sqrt(3)/2                      | Measured from Kenney tiles with `experiments/inspect-glb.mjs`                                       |
+| Hex tile width is 1.0, pointy-top; row spacing is sqrt(3)/2                      | Measured from Kenney tiles with `scripts/inspect_glb.py`                                            |
 | Unused kit folder `assets-raw/Kenney Donation version 1b` is ignored             | It contains audio; sound is out of scope                                                            |
 
 ## Iteration 1: map and camera
@@ -36,7 +36,7 @@
 - **The ring of six hexes around the HQ is forced to meadow**, otherwise some seeds had no place to start a road.
 - **Simulation runs at 10 ticks per second** (brief) with an accumulator in the render loop; carriers are drawn at their
   sim position without extra smoothing.
-- `window.world` is exposed so `scripts/verify-build.mjs` can check that clicks really built roads.
+- `window.world` is exposed so `scripts/stages/iteration_5_full_chain.py` can check that clicks really built roads.
 
 ## Iteration 2: placing and demolishing buildings
 
@@ -77,8 +77,8 @@
 - **Removing a road stops carriers whose way runs over it** (added after iteration 4): with a job they give it up (the
   item goes back) and walk home; idle ones just stop and are sent to the HQ if stranded. Workers are not affected.
 - **The old "carrier inspects a new road" demo was removed** (its test replaced): carriers now have real jobs.
-- **`scripts/verify-build.mjs` builds a chain through `window.world`** (roads by breadth-first search to a woodcutter
-  spot) and waits at x3 speed for the plank stock to rise above 26.
+- **`scripts/stages/iteration_5_full_chain.py` builds a chain through `window.world`** (roads by breadth-first search to
+  a woodcutter spot) and waits at x3 speed for the plank stock to rise above 26.
 - **Demolishing a site refunds floor(half) per item that had arrived** (a sawmill site with 1 plank gives 0): accepted,
   it is the same rounding as a finished building.
 
@@ -97,3 +97,6 @@
 - **Quarry rocks are endless** (no depletion), 8 s per stone. Grain and flour both show the sack model.
 - **Verify script** builds the chain with its own road search and keeps the mill's neighbours free of roads; it runs up
   to 150 s of wall time at x3 and asserts planks and bread in the HQ.
+- **Scripts are Python with a shared `scripts/common` package** (user requirement: one Python script per script used).
+  Python `playwright` in `scripts/.venv` (gitignored, `make scripts-setup`) drives the installed Chrome: no global
+  install and no Node runner. Generic scripts live at the top of `scripts/`, per-iteration checks in `scripts/stages/`.

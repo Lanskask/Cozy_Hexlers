@@ -10,7 +10,8 @@ Run `make` to list the commands. The usual ones:
 - `make setup` installs dependencies (needs [Bun](https://bun.sh)).
 - `make dev` starts the dev server with hot reload.
 - `make build` writes `dist/index.html`, a single file you can open by double-clicking it (no server, no internet).
-- `make verify` opens that file over `file://` in headless Chrome and fails on console errors.
+- `make scripts-setup` once, then `make verify` opens that file over `file://` in headless Chrome, fails on console
+  errors and runs the iteration chain check. All scripts are described in `scripts/README.md`.
 - `make test` runs the unit tests, `make lint` type-checks.
 
 ## Playing
