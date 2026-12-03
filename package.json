@@ -6,8 +6,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
-    "lint": "tsc --noEmit",
-    "verify": "bun scripts/verify-build.mjs"
+    "lint": "tsc --noEmit"
   },
   "dependencies": {
     "three": "^0.187.0"

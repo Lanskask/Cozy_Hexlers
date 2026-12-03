@@ -5,3 +5,6 @@ dist/
 node_modules/
 dist-chain.png
 dist-chain-early.png
+scripts/.venv/
+__pycache__/
+.pytest_cache/
