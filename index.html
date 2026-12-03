@@ -19,6 +19,22 @@
       #buildmenu button { display: flex; flex-direction: column; align-items: center; padding: 4px 8px; border: 2px solid transparent; border-radius: 8px; background: #fff; cursor: pointer; font-size: 13px; white-space: nowrap; }
       #buildmenu button small { font-size: 11px; color: #567; }
       #buildmenu button.active { border-color: #44aa66; background: #e6f7ea; }
+      #goals { position: fixed; right: 8px; top: 56px; width: 230px; padding: 8px 12px; background: #fffc; border-radius: 10px; font-size: 13px; }
+      #goals h3 { margin: 0 0 6px; font-size: 14px; }
+      #goals .goal { margin-bottom: 6px; }
+      #goals .bar { height: 7px; background: #dde; border-radius: 4px; overflow: hidden; }
+      #goals .bar i { display: block; height: 100%; background: #44aa66; }
+      #goals .goal.done { color: #2a7a45; }
+      #goals .goal.done span::before { content: '\2713 '; }
+      #preview { position: fixed; pointer-events: none; transform: translate(-50%, -100%); padding: 1px 7px; border-radius: 8px; background: #2a7a45; color: #fff; font-size: 13px; font-weight: 600; display: none; }
+      .pop { position: fixed; pointer-events: none; transform: translate(-50%, -100%); color: #d98a00; font-size: 20px; font-weight: 800; text-shadow: 0 1px 0 #fff, 0 0 4px #fff; animation: pop 1.3s ease-out forwards; }
+      @keyframes pop { to { transform: translate(-50%, -260%); opacity: 0; } }
+      #endscreen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #1238; }
+      #endscreen .card { padding: 24px 40px; text-align: center; background: #fffef4; border-radius: 18px; box-shadow: 0 8px 30px #0006; }
+      #endscreen h2 { margin: 0 0 6px; font-size: 28px; }
+      #endscreen .stars { font-size: 48px; color: #f0b400; letter-spacing: 6px; }
+      #endscreen .stars .off { color: #ccc; }
+      #endscreen button { margin-top: 14px; padding: 8px 20px; border: 0; border-radius: 10px; background: #44aa66; color: #fff; font-size: 16px; cursor: pointer; }
     </style>
   </head>
   <body>
