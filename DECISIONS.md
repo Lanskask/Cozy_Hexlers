@@ -100,3 +100,19 @@
 - **Scripts are Python with a shared `scripts/common` package** (user requirement: one Python script per script used).
   Python `playwright` in `scripts/.venv` (gitignored, `make scripts-setup`) drives the installed Chrome: no global
   install and no Node runner. Generic scripts live at the top of `scripts/`, per-iteration checks in `scripts/stages/`.
+
+## Iteration 6: watchtower and territory
+
+- **Territory is derived, not stored.** `World.owned` is the HQ disc (radius 3) plus a radius-2 disc around every
+  watchtower whose state is not `site` or `building`; it is cached and rebuilt when a tower finishes or is demolished
+  (`territoryRev` tells the renderer to redraw the border). Reason: nothing to keep in sync with the buildings. The
+  roads rule "within radius of the HQ" and the placement rule now both read `World.owns`. `World.territoryCount()` is
+  there for the "Own 60 hexes" goal in iteration 7.
+- **A watchtower must be placed inside the current territory** (same rule as any building), so towers chain outwards.
+- **Demolishing a tower shrinks the territory; what stands outside stays** (roads, buildings, fields keep working) but
+  nothing new can be added there. Reason: simplest rule; destroying player work on a click would feel bad. A second
+  tower built from the first keeps its own disc after the first is demolished (union of discs, no dependency graph).
+- **The tower model stays `building-tower` from the Hexagon Kit**, not the Castle Kit: it already exists at the right
+  scale (see the Castle Kit decision above). Placeholder fallback is unchanged.
+- **The stage script tries a few seeds** until a tower fits on the edge of the territory: on the default island
+  mountains block the way east, so the tower would only add 3 hexes.

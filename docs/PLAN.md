@@ -14,7 +14,7 @@ iteration is committed.
 | 3   | Road tool and carriers walking on roads        | Done (carriers only inspect new roads for now) |
 | 4   | First chain: woodcutter, sawmill, construction | Done                                           |
 | 5   | Quarry, mill with fields, bakery, bread        | Done                                           |
-| 6   | Watchtower and territory growth                | Planned                                        |
+| 6   | Watchtower and territory growth                | Done                                           |
 | 7   | Scoring, goals, end screen, sandbox            | Planned                                        |
 | 8   | Comedy and polish                              | Planned                                        |
 | 9   | Saves                                          | Planned                                        |
@@ -98,7 +98,7 @@ Not built: the right-hand panel with the selected building's state (the top bar 
 - Keep "a building consumes food" possible: inputs are a list per building, so a mine can later list bread.
 - Tests: field planting only on free meadow, flour chain end to end.
 
-## Iteration 6: watchtower
+## Iteration 6: watchtower (done)
 
 - Territory becomes a set of owned hexes (`World.owned`) instead of a radius check; the HQ owns radius 3, each finished
   watchtower adds radius 2 around itself.

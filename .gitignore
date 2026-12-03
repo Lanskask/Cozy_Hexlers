@@ -5,6 +5,8 @@ dist/
 node_modules/
 dist-chain.png
 dist-chain-early.png
+dist-tower.png
+dist-tower-before.png
 scripts/.venv/
 __pycache__/
 .pytest_cache/

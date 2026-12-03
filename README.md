@@ -22,6 +22,10 @@ Woodcutters need forest and quarries need rocks within 2 hexes. `R` is the road 
 the headquarters or another road to build, click a road to remove), `X` is demolish (half of the cost comes back).
 Right-click or `Esc` puts the tool away.
 
+The headquarters owns the hexes within 3. A watchtower (2 planks, 4 stone; place it inside your territory) adds the
+hexes within 2 of itself once it is finished, not while it is a construction site. The gold border follows the whole
+territory and the top bar shows `Own N hexes`. Demolishing a tower shrinks the territory again.
+
 A new building is a construction site: carriers bring its planks and stone from the headquarters over your roads, then
 it builds for a few seconds. A building needs a road (or the headquarters) next to its entrance to get anything. Chain:
 woodcutter fells trees (5 per forest hex) and makes logs, the sawmill turns logs into planks, and whatever nobody needs
