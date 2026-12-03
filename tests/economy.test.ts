@@ -27,9 +27,9 @@ function chain() {
 }
 
 describe('stock and construction', () => {
-  it('starts with 30 planks, 20 stone, no logs and 8 carriers', () => {
+  it('starts with 30 planks, 20 stone, nothing else and 8 carriers', () => {
     const w = new World(map())
-    expect(w.stock).toEqual({ plank: 30, stone: 20, log: 0 })
+    expect(w.stock).toEqual({ plank: 30, stone: 20, log: 0, grain: 0, flour: 0, bread: 0 })
     expect(w.carriers).toHaveLength(8)
   })
   it('a placed building is a site; carriers bring the materials out of the stock, then it builds over time', () => {
@@ -110,6 +110,52 @@ describe('the wood chain', () => {
   })
 })
 
+const MILL: Hex = { q: 0, r: 1 } // next to the HQ
+const BAKERY: Hex = { q: 1, r: 0 }
+describe('stone and bread', () => {
+  it('a quarry next to rocks cuts stone without any input', () => {
+    const w = new World(map())
+    w.place('quarry', { q: 1, r: 0 })
+    run(w, 100)
+    expect(w.stock.stone).toBeGreaterThan(20)
+  })
+  it('a mill plants fields only on free adjacent meadow: not on the HQ, roads or buildings', () => {
+    const w = new World(map())
+    w.toggleRoad({ q: -1, r: 1 })
+    w.place('bakery', BAKERY)
+    w.place('mill', MILL)
+    run(w, 200)
+    const ns = neighbours(MILL).map(hexKey)
+    expect([...w.fields.keys()].sort()).toEqual(ns.filter((k) => !['0,0', '-1,1', '1,0'].includes(k)).sort())
+    expect(w.canBuildRoad({ q: 1, r: 1 })).toBe(false)
+    expect(w.canPlace('sawmill', { q: 1, r: 1 })).toBe(false)
+  })
+  it('more free meadow around the mill means more fields', () => {
+    const w = new World(map())
+    w.place('mill', MILL)
+    run(w, 200)
+    expect(w.fields.size).toBe(5)
+  })
+  it('a mill needs a free meadow neighbour, and demolishing it removes its fields', () => {
+    const m = map()
+    for (const n of neighbours(MILL)) if (hexKey(n) !== '0,0') m.tiles.get(hexKey(n))!.terrain = 'water'
+    expect(new World(m).canPlace('mill', MILL)).toBe(false)
+    const w = new World(map())
+    w.place('mill', MILL)
+    run(w, 60)
+    expect(w.fields.size).toBeGreaterThan(0)
+    w.demolish(MILL)
+    expect(w.fields.size).toBe(0)
+  })
+  it('mill -> flour -> bakery -> bread reaches the HQ stock', () => {
+    const w = new World(map())
+    w.place('mill', MILL)
+    w.place('bakery', BAKERY)
+    run(w, 400)
+    expect(w.stock.bread).toBeGreaterThan(0)
+  })
+})
+
 describe('carriers', () => {
   it('an idle carrier left off the road network (its road was removed) is sent home', () => {
     const w = new World(map())
@@ -147,8 +193,9 @@ describe('determinism', () => {
   it('the same actions give the same world', () => {
     const snap = () => {
       const w = chain()
+      w.place('mill', BAKERY)
       run(w, 150)
-      return JSON.stringify([w.stock, w.carriers, [...w.buildings.values()], [...w.trees]])
+      return JSON.stringify([w.stock, w.carriers, [...w.buildings.values()], [...w.trees], [...w.fields]])
     }
     expect(snap()).toBe(snap())
   })
