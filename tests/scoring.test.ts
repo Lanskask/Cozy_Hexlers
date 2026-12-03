@@ -86,6 +86,19 @@ describe('adjacency points', () => {
   })
 })
 
+describe('build and demolish', () => {
+  it('building, demolishing and rebuilding does not farm points: the score stays at one building', () => {
+    const w = new World(map())
+    for (let i = 0; i < 5; i++) {
+      expect(w.place('woodcutter', WOOD)).toBe(true)
+      w.demolish(WOOD)
+    }
+    w.place('woodcutter', WOOD)
+    expect(w.score).toBe(2 * POINTS.perForest)
+    expect(w.production).toBe(0)
+  })
+})
+
 describe('production points', () => {
   it('goods delivered to the HQ from a building score; stock sent out of the HQ does not', () => {
     const w = new World(map())
