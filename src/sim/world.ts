@@ -165,7 +165,16 @@ export class World {
   /** Builds a road on a free hex, or removes the road that is there. */
   toggleRoad(h: Hex): 'built' | 'removed' | null {
     const key = hexKey(h)
-    if (this.roads.delete(key)) return this.reaim(), 'removed'
+    if (this.roads.delete(key)) {
+      this.reaim()
+      // Carriers whose way (or standing hex) ran over this road stop: with a job they give it up and go home.
+      for (const c of this.carriers) {
+        if (![c.at, ...c.path].some((p) => hexKey(p) === key)) continue
+        if (c.job) this.abort(c)
+        else c.path = []
+      }
+      return 'removed'
+    }
     if (!this.canBuildRoad(h)) return null
     this.roads.add(key)
     this.reaim()

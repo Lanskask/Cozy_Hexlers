@@ -121,6 +121,17 @@ describe('carriers', () => {
     w.tick(0.1)
     expect(hexKey(w.carriers[0].at)).toBe('0,0')
   })
+  it('a carrier walking a road that is removed gives up its job and goes home', () => {
+    const w = chain()
+    let c = w.carriers.find((x) => x.carrying === 'log')
+    for (let i = 0; i < 3000 && !c; i++) w.tick(0.1), (c = w.carriers.find((x) => x.carrying === 'log'))
+    expect(c).toBeDefined()
+    w.toggleRoad({ q: -1, r: 0 })
+    expect(c!.job).toBeNull()
+    expect(c!.carrying).toBeNull()
+    run(w, 30)
+    expect(hexKey(c!.at)).toBe('0,0')
+  })
   it('grow by 1 every 60 s up to 30', () => {
     const w = new World(map())
     run(w, 59)

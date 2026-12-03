@@ -74,7 +74,10 @@
 - **Workers** are unlimited and walk from the HQ once the building is finished; the building starts to work when the
   worker arrives. The worker then stands next to the building.
 - **A building under construction grows** (scale 0.25 to 1 on the Y axis) instead of a separate site model.
-- **Removing a road does not stop carriers already walking over it**; new jobs need a route.
+- **Removing a road stops carriers whose way runs over it** (added after iteration 4): with a job they give it up (the
+  item goes back) and walk home; idle ones just stop and are sent to the HQ if stranded. Workers are not affected.
 - **The old "carrier inspects a new road" demo was removed** (its test replaced): carriers now have real jobs.
 - **`scripts/verify-build.mjs` builds a chain through `window.world`** (roads by breadth-first search to a woodcutter
   spot) and waits at x3 speed for the plank stock to rise above 26.
+- **Demolishing a site refunds floor(half) per item that had arrived** (a sawmill site with 1 plank gives 0): accepted,
+  it is the same rounding as a finished building.
