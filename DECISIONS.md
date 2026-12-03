@@ -208,3 +208,13 @@
 - **Scripts**: `open_game(profile=...)` uses a persistent Chrome profile, because a normal headless launch forgets
   `localStorage`. With a profile directory `localStorage` on `file://` does persist between two browser runs (checked by
   `scripts/stages/iteration_9_saves.py` and a pytest); a real browser may still block it, hence Export / Import.
+
+## Size study (branch `feature/size-study`)
+
+- **Study renders from a separate throwaway entry, not from the game.** `study.html` + `src/study/study.ts`, built by
+  `vite.study.config.ts` into `dist-study/` (git-ignored) with `make size-study`. Reason: the game does not expose its
+  Three.js scene, and a `?study=1` flag or a scene debug hook inside `src/main.ts` would put test code into the shipped
+  build; the separate entry reuses `spawn`, `buildMapView` and `generateMap` unchanged, so `bun run build` and
+  `make verify` are unaffected (my requirement: do not change shipped behaviour).
+- **Labels and the contact sheet are HTML overlays**, screenshotted in Chrome, so no Pillow dependency is added (YAGNI).
+- **Screenshots are committed** in `docs/size-study/` because the study's deliverable is the pictures.

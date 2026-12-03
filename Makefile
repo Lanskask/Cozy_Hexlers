@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 PY := PYTHONPATH=scripts scripts/.venv/bin/python
 
-.PHONY: help setup scripts-setup scripts-test goals-reachable assets dev build test lint verify screenshot open
+.PHONY: size-study help setup scripts-setup scripts-test goals-reachable assets dev build test lint verify screenshot open
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -48,3 +48,7 @@ screenshot: build ## Screenshot the built game into dist-screenshot.png
 
 open: build ## Build and open the game in the default browser
 	open dist/index.html
+
+size-study: ## Build the throwaway study page and render the size/footprint screenshots into docs/size-study/
+	bunx vite build --config vite.study.config.ts
+	$(PY) scripts/stages/size_study.py
