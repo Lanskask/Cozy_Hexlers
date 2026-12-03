@@ -1,8 +1,10 @@
 # Scripts
 
 Python scripts for building assets and checking the built game. Setup once with `make scripts-setup` (creates
-`scripts/.venv` with Python `playwright` and `pytest`; it drives the installed Google Chrome, no browser download). Run
-scripts through `make` (it sets `PYTHONPATH=scripts` so `stages/` can import `common`).
+`scripts/.venv` with Python `playwright` and `pytest`; it drives the installed Google Chrome, no browser download). For
+Firefox run once `scripts/.venv/bin/playwright install firefox` (about 110 MB into the playwright cache, not global),
+then `make verify-firefox`; any script also takes `--browser firefox` (or `BROWSER=firefox`). Run scripts through `make`
+(it sets `PYTHONPATH=scripts` so `stages/` can import `common`).
 
 ## Scripts
 
@@ -31,11 +33,22 @@ point `make verify` at it.
 
 - `ROOT`, `DIST_HTML`: project root and `dist/index.html` as `Path`.
 - `run(*cmd)`: run a command (for example `bunx ...`) in the project root, raise on failure.
-- `open_game(wait_ms=3000, width=1000, height=700, url=None, profile=None)`: context manager yielding
-  `(page, problems)`; loads `dist/index.html` over `file://` in headless Chrome and collects console errors, warnings
-  and page errors into `problems`. With `profile=<dir>` the browser keeps its profile, so `localStorage` survives the
-  next call with the same directory.
+- `open_game(wait_ms=3000, width=1000, height=700, url=None, profile=None, browser=None)`: context manager yielding
+  `(page, problems)`; loads `dist/index.html` over `file://` in headless Chrome (or Firefox: `browser="firefox"`,
+  default from `--browser` on the command line) and collects console errors, warnings and page errors into `problems`.
+  With `profile=<dir>` the browser keeps its profile, so `localStorage` survives the next call with the same directory.
 - `world(page, expr)`: evaluate a JS expression such as `window.world.stock` and return Python data.
 - `shot(page, name)`: screenshot into the project root.
 - `finish_goals(page)`: force the end screen (only the points goal left, target reached) on a fresh island.
 - `report(problems, ok_message)`: print problems and exit 1, or print `OK: ...`.
+
+## Firefox check (`make verify-firefox`)
+
+Runs `verify_build.py` and the stage scripts of iterations 5-9 with `--browser firefox` (Playwright Firefox 159,
+headless, macOS, `dist/index.html` over `file://`). Reusable across stages: yes (the flag works on every script using
+`open_game`). Result of the last run: all pass with no console errors. Checked: WebGL2 context is created (software or
+Apple M1, no flags needed), embedded GLB models render (HQ, trees, mountains in a screenshot), `localStorage` works on
+`file://` (slots, autosave, Continue after reopen in a persistent profile), the Blob download of Export and the file
+input of Import work, a garbage file is refused, the no-storage message shows. Not tested: a headed Firefox, Firefox on
+Windows/Linux, a user profile with cookies blocked (simulated only by the throwing-`localStorage` stub), and Firefox ESR
+or older versions.
