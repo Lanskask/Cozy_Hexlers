@@ -65,7 +65,7 @@ describe('buildings', () => {
     expect(w.canPlace('sawmill', { q: 3, r: 0 })).toBe(true)
     expect(w.canPlace('sawmill', { q: 4, r: -1 })).toBe(false)
     expect(w.canPlace('woodcutter', { q: 0, r: 0 })).toBe(false) // HQ hex, forest at distance 2
-    expect(w.canPlace('woodcutter', { q: 0, r: 1 })).toBe(true) // forest (-2,0) is 2 away
+    expect(w.canPlace('woodcutter', { q: -1, r: 1 })).toBe(true) // forest (-2,0) is 2 away
     expect(w.canPlace('woodcutter', { q: 1, r: 0 })).toBe(false) // forest is 3 away
   })
   it('points the entrance at an adjacent road, and rebuilds after demolish even once the road is gone', () => {
