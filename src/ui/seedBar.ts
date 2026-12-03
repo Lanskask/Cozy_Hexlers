@@ -1,0 +1,17 @@
+/** Top-left panel: shows the current seed, lets the player type another one or roll a random one. */
+export function createSeedBar(initial: string, onSeed: (seed: string) => void) {
+  const bar = document.createElement('div')
+  bar.id = 'seedbar'
+  bar.innerHTML = `
+    <label>Seed <input type="text" maxlength="24" spellcheck="false"></label>
+    <button data-go>New island</button><button data-dice title="Random seed">🎲</button>
+    <div class="hint">WASD / right-drag: move · wheel: zoom · Q/E: rotate</div>`
+  const input = bar.querySelector('input')!
+  const apply = (seed: string) => { input.value = seed; onSeed(seed) }
+  const go = () => apply(input.value.trim() || initial)
+  bar.querySelector('[data-go]')!.addEventListener('click', go)
+  bar.querySelector('[data-dice]')!.addEventListener('click', () => apply(Math.random().toString(36).slice(2, 8)))
+  input.addEventListener('keydown', (e) => e.key === 'Enter' && go())
+  document.body.append(bar)
+  apply(initial)
+}
