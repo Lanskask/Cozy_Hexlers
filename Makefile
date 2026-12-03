@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 PY := PYTHONPATH=scripts scripts/.venv/bin/python
 
-.PHONY: size-study soak help setup scripts-setup scripts-test goals-reachable assets dev build test lint verify screenshot open
+.PHONY: goals-excellent verify-firefox size-study soak help setup scripts-setup scripts-test goals-reachable assets dev build test lint verify screenshot open
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -18,6 +18,9 @@ scripts-test: ## Run the tests of scripts/common
 
 goals-reachable: build ## Bot plays several seeds in headless Chrome: is the hex goal reachable, when are goals done
 	$(PY) scripts/stages/iteration_7_goals_reachable.py
+
+goals-excellent: build ## Bot plus spammed quarries/woodcutters must reach 3 stars on hills and b
+	$(PY) scripts/stages/iteration_7_goals_reachable.py --excellent --min-stars=3 hills b
 
 assets: ## Copy the models listed in src/assets/catalog.ts from assets-raw/
 	$(PY) scripts/copy_assets.py
@@ -42,6 +45,9 @@ verify: build ## Headless Chrome on dist/index.html: no console errors, then the
 	$(PY) scripts/stages/iteration_8_comedy.py
 	$(PY) scripts/stages/iteration_9_saves.py
 	$(PY) scripts/stages/iteration_9_verifier.py
+
+verify-firefox: build ## Same checks as verify, in headless Firefox (needs `playwright install firefox`)
+	for s in verify_build.py stages/iteration_5_full_chain.py stages/iteration_6_watchtower.py stages/iteration_7_scoring.py stages/iteration_8_comedy.py stages/iteration_9_saves.py stages/iteration_9_verifier.py; do $(PY) scripts/$$s --browser firefox || exit 1; done
 
 soak: build ## 10 simulated minutes in headless Chrome: DOM nodes and bubbles stay bounded
 	$(PY) scripts/stages/iteration_8_soak.py

@@ -239,3 +239,18 @@
   spot for their mill, and it does not search layouts beyond the two.
 - **The long determinism test sets the points goal's own target** instead of a literal 400, and has a 30 s timeout (5 s
   default was borderline in a parallel run).
+
+## Firefox and 3 stars (branch `feature/firefox-stars`)
+
+- **Firefox needed no code fix.** `make verify-firefox` (Playwright Firefox 159, headless, macOS) passes the whole chain
+  on `file://`: WebGL2, embedded GLB models, `localStorage` (persists in a persistent profile; the stubbed-away storage
+  path shows the visible message), Blob export and file import. Reason for a flag, not a copy of the scripts: one
+  `--browser` option in `open_game` keeps every stage script reusable. Not tested: headed Firefox, other OS, user
+  profiles that block storage (only simulated).
+- **Star thresholds stay 1300 / 1800 (measured, not guessed).** Score at the end is mostly production points, and stone
+  delivered to the HQ is 2 points per 8 s per quarry, so a layout with many quarries beats the plain chain (1030-1240)
+  by a lot. `make goals-excellent` (the bot plus quarries and woodcutters on the richest hexes) reaches 3 stars on hills
+  (2868, 15.8 min) and b (2647, 15.8 min); 2 stars on a, d, f (1450-1650). Limits: seeds e (30.6 min) and c, meadow (a
+  quarry boxes the mill in, bread never finishes) are not 3-star within 20 min with this bot. Adjacency points stay
+  under 100 per game: the cheap lever is quarries, not adjacency. NEEDS HUMAN PLAYTESTING: stone spam may be a cheap
+  exploit (stone has no other use late); if a human finds it dull, lower `DELIVERY_POINTS.stone` and raise the stars.

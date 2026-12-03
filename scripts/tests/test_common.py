@@ -51,3 +51,22 @@ def test_profile_keeps_local_storage_between_runs(tmp_path):
         page.evaluate("() => localStorage.setItem('k', 'kept')")
     with open_game(wait_ms=100, url=page_file.as_uri(), profile=profile) as (page, _):
         assert world(page, "document.title") == "kept"
+
+
+def test_firefox_catches_console_error(tmp_path):
+    from common import open_game
+
+    page_file = tmp_path / "bad.html"
+    page_file.write_text("<script>console.error('boom')</script>")
+    with open_game(wait_ms=200, url=page_file.as_uri(), browser="firefox") as (_, problems):
+        pass
+    assert problems == ["error: boom"]
+
+
+def test_browser_flag(monkeypatch):
+    from common.browser import default_browser
+
+    monkeypatch.setattr(sys, "argv", ["x", "--browser", "firefox"])
+    assert default_browser() == "firefox"
+    monkeypatch.setattr(sys, "argv", ["x"])
+    assert default_browser() in ("chrome", "firefox")
