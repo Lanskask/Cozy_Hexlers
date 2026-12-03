@@ -3,11 +3,13 @@ import { World } from './sim/world'
 import { startScene } from './render/scene'
 import { createSeedBar } from './ui/seedBar'
 import { createBuildMenu, type Tool } from './ui/buildMenu'
+import { createHud } from './ui/hud'
 
 const scene = startScene(document.getElementById('game') as HTMLCanvasElement)
 let world: World
 let tool: Tool = null
 
+const hud = createHud((s) => scene.setSpeed(s))
 const menu = createBuildMenu((t) => (tool = t))
 createSeedBar('meadow', (seed) => {
   world = new World(generateMap(seed))
@@ -25,10 +27,11 @@ scene.on({
   cancel: () => menu.set(null),
   click: (h) => {
     if (tool?.kind === 'road' && world.toggleRoad(h)) scene.refreshRoads()
-    else if (tool?.kind === 'build' && world.place(tool.type, h)) scene.refreshBuildings()
-    else if (tool?.kind === 'demolish' && world.demolish(h)) scene.refreshBuildings()
+    else if (tool?.kind === 'build') world.place(tool.type, h)
+    else if (tool?.kind === 'demolish') world.demolish(h)
   },
 })
+setInterval(() => hud.update(world), 200)
 addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement) return
   if (e.key === 'r') menu.set({ kind: 'road' })

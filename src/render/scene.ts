@@ -1,10 +1,11 @@
 import * as THREE from 'three'
-import { TERRITORY_RADIUS } from '../content/balance'
+import { BUILD_TIME, TERRITORY_RADIUS, type Item } from '../content/balance'
 import { hexToWorld, worldToHex, type Hex } from '../sim/hex'
 import { hexKey, neighbours } from '../sim/mapgen'
-import type { World } from '../sim/world'
+import type { Building, Worker, World } from '../sim/world'
+import type { ModelKey } from '../assets/catalog'
 import { createCameraRig } from './cameraRig'
-import { buildMapView } from './mapView'
+import { buildMapView, clearForest } from './mapView'
 import { spawn } from './models'
 
 const TOP = 0.2 // height of a flat tile's top surface
@@ -59,7 +60,11 @@ export function startScene(canvas: HTMLCanvasElement) {
   let world: World | null = null
   const roadView = new THREE.Group()
   const buildingView = new THREE.Group()
-  const carrierView = new Map<number, { obj: THREE.Group; mixers: THREE.AnimationMixer[] }>()
+  const carrierView = new Map<number, { obj: THREE.Group; mixers: THREE.AnimationMixer[]; item: Item | null; itemObj?: THREE.Group }>()
+  const workerView = new Map<Worker, { obj: THREE.Group; mixers: THREE.AnimationMixer[] }>()
+  const buildingObjs = new Map<string, { b: Building; obj: THREE.Group }>()
+  let clearedSeen = 0
+  let speed = 1 // 0 = paused
   let acc = 0
   const timer = new THREE.Timer()
   renderer.setAnimationLoop(() => {
@@ -67,16 +72,25 @@ export function startScene(canvas: HTMLCanvasElement) {
     const dt = Math.min(timer.getDelta(), 0.25)
     rig.update(dt)
     if (world) {
-      for (acc += dt; acc >= STEP; acc -= STEP) world.tick(STEP)
-      syncCarriers(world, dt)
+      for (acc += dt * speed; acc >= STEP; acc -= STEP) world.tick(STEP)
+      while (clearedSeen < world.cleared.length && view) clearForest(view, world.cleared[clearedSeen++])
+      syncBuildings(world)
+      syncWorkers(world, dt * speed)
+      syncCarriers(world, dt * speed)
     }
     renderer.render(scene, rig.cam)
   })
 
-  /** Carriers that are out on the roads get a model; the ones resting in the headquarters are not drawn. */
+  const place = (obj: THREE.Object3D, a: Hex, b: Hex, t: number) => {
+    const p = hexToWorld(a), q = hexToWorld(b)
+    obj.position.set(p.x + (q.x - p.x) * t, TOP, p.z + (q.z - p.z) * t)
+    obj.rotation.y = Math.atan2(q.x - p.x, q.z - p.z) // models face +z
+  }
+
+  /** Carriers that are out on the roads get a model, with the item they carry above their head. */
   function syncCarriers(w: World, dt: number) {
     for (const c of w.carriers) {
-      const out = c.path.length > 0
+      const out = c.path.length > 0 || hexKey(c.at) !== hexKey(w.map.hq)
       let v = carrierView.get(c.id)
       if (!out) {
         if (v) view?.remove(v.obj), carrierView.delete(c.id)
@@ -84,14 +98,59 @@ export function startScene(canvas: HTMLCanvasElement) {
       }
       if (!v) {
         const mixers: THREE.AnimationMixer[] = []
-        v = { obj: spawn('character.carrier', mixers), mixers }
+        v = { obj: spawn('character.carrier', mixers), mixers, item: null }
         carrierView.set(c.id, v)
         view?.add(v.obj)
       }
-      const a = hexToWorld(c.at), b = hexToWorld(c.path[0])
-      v.obj.position.set(a.x + (b.x - a.x) * c.t, TOP, a.z + (b.z - a.z) * c.t)
-      v.obj.rotation.y = Math.atan2(b.x - a.x, b.z - a.z) // models face +z
+      if (v.item !== c.carrying) {
+        if (v.itemObj) v.obj.remove(v.itemObj)
+        v.item = c.carrying
+        v.itemObj = c.carrying ? spawn(`item.${c.carrying}` as ModelKey) : undefined
+        if (v.itemObj) v.itemObj.position.y = 0.55, v.obj.add(v.itemObj)
+      }
+      if (c.path.length) place(v.obj, c.at, c.path[0], c.t)
+      else place(v.obj, c.at, c.at, 0)
       for (const m of v.mixers) m.update(dt)
+    }
+  }
+
+  /** Workers walk in from the HQ and then stay beside their building. */
+  function syncWorkers(w: World, dt: number) {
+    const seen = new Set<Worker>(w.workers)
+    for (const [k, v] of workerView) if (!seen.has(k)) view?.remove(v.obj), workerView.delete(k)
+    for (const k of w.workers) {
+      let v = workerView.get(k)
+      if (!v) {
+        const mixers: THREE.AnimationMixer[] = []
+        v = { obj: spawn('character.worker', mixers), mixers }
+        workerView.set(k, v)
+        view?.add(v.obj)
+      }
+      const b = w.buildings.get(k.building)
+      if (b?.worker) {
+        const p = hexToWorld(b.hex)
+        v.obj.position.set(p.x + 0.25, TOP, p.z + 0.15) // standing next to the building
+      } else if (k.path.length) place(v.obj, k.at, k.path[0], k.t)
+      for (const m of v.mixers) m.update(dt)
+    }
+  }
+
+  /** One model per building: a low foundation for a site, growing while it is built, then the full model facing its entrance. */
+  function syncBuildings(w: World) {
+    for (const [k, v] of buildingObjs) if (w.buildings.get(k) !== v.b) buildingView.remove(v.obj), buildingObjs.delete(k)
+    for (const [k, b] of w.buildings) {
+      let v = buildingObjs.get(k)
+      if (!v) {
+        v = { b, obj: spawn(`building.${b.type}` as ModelKey) }
+        const a = hexToWorld(b.hex)
+        v.obj.position.set(a.x, 0.01, a.z)
+        buildingObjs.set(k, v)
+        buildingView.add(v.obj)
+      }
+      const e = b.entrance >= 0 ? hexToWorld(neighbours(b.hex)[b.entrance]) : null
+      if (e) v.obj.rotation.y = Math.atan2(e.x - hexToWorld(b.hex).x, e.z - hexToWorld(b.hex).z)
+      const grown = b.state === 'site' ? 0 : b.state === 'building' ? 1 - b.timer / BUILD_TIME : 1
+      v.obj.scale.y = 0.25 + 0.75 * grown
     }
   }
 
@@ -124,6 +183,10 @@ export function startScene(canvas: HTMLCanvasElement) {
       if (view) scene.remove(view)
       world = w
       carrierView.clear()
+      workerView.clear()
+      buildingObjs.clear()
+      buildingView.clear()
+      clearedSeen = 0
       radius = w.map.radius
       view = buildMapView(w.map)
       const hq = spawn('building.hq')
@@ -132,7 +195,6 @@ export function startScene(canvas: HTMLCanvasElement) {
       view.add(hq, territoryBorder(w.map.hq), roadView, buildingView)
       scene.add(view)
       this.refreshRoads()
-      this.refreshBuildings()
     },
     /** Redraws the road tiles after the road set changed. */
     refreshRoads() {
@@ -145,16 +207,8 @@ export function startScene(canvas: HTMLCanvasElement) {
         roadView.add(t)
       }
     },
-    /** Redraws the buildings, each turned to face its entrance. */
-    refreshBuildings() {
-      buildingView.clear()
-      for (const b of world?.buildings.values() ?? []) {
-        const m = spawn(`building.${b.type}`)
-        const a = hexToWorld(b.hex), e = hexToWorld(neighbours(b.hex)[b.entrance])
-        m.position.set(a.x, 0.01, a.z)
-        m.rotation.y = Math.atan2(e.x - a.x, e.z - a.z)
-        buildingView.add(m)
-      }
+    setSpeed(s: number) {
+      speed = s
     },
     on(h: Partial<typeof handlers>) {
       Object.assign(handlers, h)

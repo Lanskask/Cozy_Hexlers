@@ -67,7 +67,9 @@ Done (all of the below):
   The carrier model is only drawn while it is outside the HQ.
 - Left for later: the carrier growth of +1 per 60 s up to 30 (iteration 4, when carriers get real jobs).
 
-## Iteration 4: first playable chain
+## Iteration 4: first playable chain (done)
+
+Not built: the right-hand panel with the selected building's state (the top bar is there).
 
 - Stock in `World`: `stock: Record<Item, number>` starting at 30 planks and 20 stone, held by the HQ.
 - Each building has `needs` (items it wants), `inbox`, `outbox` and a `state`: `site`, `idle`, `working`, `blocked`.

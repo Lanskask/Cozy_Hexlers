@@ -3,7 +3,7 @@ import { hexesInRadius } from '../src/sim/hex'
 import { hexKey, neighbours, type GameMap, type Tile } from '../src/sim/mapgen'
 import { World } from '../src/sim/world'
 
-/** Meadow disc of radius 5; forest at (-2,0), rocks at (2,0); one meadow pocket at (0,-3) walled by water. */
+/** Meadow disc of radius 5; forest at (-2,0), rocks at (2,0). */
 function map(): GameMap {
   const tiles = new Map<string, Tile>()
   for (const h of hexesInRadius({ q: 0, r: 0 }, 5)) tiles.set(hexKey(h), { terrain: 'meadow', hill: false })
