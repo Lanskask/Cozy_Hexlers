@@ -16,10 +16,16 @@ Run `make` to list the commands. The usual ones:
 ## Playing
 
 Type a seed to get a different island. WASD or right-drag moves, the wheel zooms, Q/E rotate. Use the bar at the bottom:
-pick a building (costs are shown, but nothing is spent yet) and click a free meadow hex inside the gold border; green
-means it fits, red means it does not. Woodcutters need forest and quarries need rocks within 2 hexes. `R` is the road
-tool (click a free meadow hex next to the headquarters or another road to build, click a road to remove), `X` is
-demolish. Right-click or `Esc` puts the tool away.
+pick a building and click a free meadow hex inside the gold border; green means it fits, red means it does not.
+Woodcutters need forest and quarries need rocks within 2 hexes. `R` is the road tool (click a free meadow hex next to
+the headquarters or another road to build, click a road to remove), `X` is demolish (half of the cost comes back).
+Right-click or `Esc` puts the tool away.
+
+A new building is a construction site: carriers bring its planks and stone from the headquarters over your roads, then
+it builds for a few seconds. A building needs a road (or the headquarters) next to its entrance to get anything. Chain:
+woodcutter fells trees (5 per forest hex) and makes logs, the sawmill turns logs into planks, and whatever nobody needs
+goes to the headquarters. The top bar shows logs, planks, stone, busy/total carriers and the speed (pause, x1, x2, x3).
+You start with 8 carriers and get one more every minute, up to 30.
 
 ## Assets
 

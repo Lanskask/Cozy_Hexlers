@@ -50,3 +50,31 @@
   around it" is not checked until iteration 5, when it plants fields.
 - **The tool state lives in `src/main.ts`**; `src/ui/buildMenu.ts` only draws buttons and reports the chosen tool. Keys:
   R road, X demolish, Esc or right-click off.
+
+## Iteration 4: wood economy
+
+- **Entrance rule.** A building's entrance is the first neighbour that is a road or the HQ (it is then connected). It
+  keeps that entrance while it stays valid. With no road yet it points at a free meadow neighbour, where a road can
+  still be laid; with none free it is -1 and the building stays unconnected. Every road or building change re-aims all
+  entrances (`World.reaim`), which fixes both known issues (a later road next door; a later building on the entrance
+  hex). Reason: simplest rule that is always consistent with the current map.
+- **Carriers go to the building's door, then step into the building.** The door is the entrance hex (a road or the HQ).
+  A building whose door is not reachable from the HQ is never given a job, so it gets nothing.
+- **Jobs.** An outbox item goes to the nearest connected building that still wants it (road distance), else to the HQ.
+  The HQ stock feeds sites and inputs. Stock is taken when a job is made and given back if the job is cancelled. The
+  nearest idle carrier takes the oldest job. Idle carriers stay where they finished and are drawn there, unless they are
+  in the HQ. Reason: no walking home keeps the code short; revisit if it looks odd when playing.
+- **Demand is generic.** `BUILDINGS[type].work` = `{ in?, out, secs, tree? }`; a building wants twice its inputs as
+  buffer, a site wants its cost. A food-consuming building later is one more `in` entry.
+- **Placing never fails for lack of stock.** The site waits until carriers bring the items (Settlers II behaviour).
+- **Refund** is half the cost rounded down (a 2-plank woodcutter gives 1). For a site it is half of what had arrived.
+  Jobs that involve the building are cancelled and their items returned.
+- **Trees:** 5 per forest hex (`FOREST_TREES`); each chop takes one in radius 2. The Kenney forest tile has its trees
+  baked in, so the hex turns into a meadow tile when the last tree is gone (no per-tree shrinking).
+- **Workers** are unlimited and walk from the HQ once the building is finished; the building starts to work when the
+  worker arrives. The worker then stands next to the building.
+- **A building under construction grows** (scale 0.25 to 1 on the Y axis) instead of a separate site model.
+- **Removing a road does not stop carriers already walking over it**; new jobs need a route.
+- **The old "carrier inspects a new road" demo was removed** (its test replaced): carriers now have real jobs.
+- **`scripts/verify-build.mjs` builds a chain through `window.world`** (roads by breadth-first search to a woodcutter
+  spot) and waits at x3 speed for the plank stock to rise above 26.
