@@ -74,7 +74,26 @@
 - **Workers** are unlimited and walk from the HQ once the building is finished; the building starts to work when the
   worker arrives. The worker then stands next to the building.
 - **A building under construction grows** (scale 0.25 to 1 on the Y axis) instead of a separate site model.
-- **Removing a road does not stop carriers already walking over it**; new jobs need a route.
+- **Removing a road stops carriers whose way runs over it** (added after iteration 4): with a job they give it up (the
+  item goes back) and walk home; idle ones just stop and are sent to the HQ if stranded. Workers are not affected.
 - **The old "carrier inspects a new road" demo was removed** (its test replaced): carriers now have real jobs.
 - **`scripts/verify-build.mjs` builds a chain through `window.world`** (roads by breadth-first search to a woodcutter
   spot) and waits at x3 speed for the plank stock to rise above 26.
+- **Demolishing a site refunds floor(half) per item that had arrived** (a sawmill site with 1 plank gives 0): accepted,
+  it is the same rounding as a finished building.
+
+## Iteration 5: stone and bread
+
+- **Fields are sim state** (`World.fields`, hex key to `{ mill, grown }`), not map terrain: the tile stays meadow. They
+  are refused for buildings, roads and entrances (`freeMeadow`). Demolishing the mill removes its fields. Reason: the
+  mill owns them and they must vanish with it.
+- **Mill rule.** A mill can be placed if at least one free meadow neighbour exists besides its entrance hex (the
+  entrance is never sown, so a road can still be laid there). It sows one field every 10 s (`FIELD_SOW_SECS`) and a
+  field is ripe 20 s after sowing or harvest (`FIELD_GROW_SECS`); a ripe field is harvested into the mill's outbox as
+  grain. Reason: more free meadow gives more fields, and the numbers sit in `balance.ts`.
+- **Grain takes the generic route**: outbox, then nearest other building that wants it, else the HQ, which feeds the
+  mill's inbox. A round trip to the HQ is silly but needs no special case (the dispatcher never sends an item to its own
+  source). Same for flour and bread.
+- **Quarry rocks are endless** (no depletion), 8 s per stone. Grain and flour both show the sack model.
+- **Verify script** builds the chain with its own road search and keeps the mill's neighbours free of roads; it runs up
+  to 150 s of wall time at x3 and asserts planks and bread in the HQ.

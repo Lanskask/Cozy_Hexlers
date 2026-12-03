@@ -1,5 +1,5 @@
 import {
-  BUILD_TIME, BUILDINGS, CARRIER_EVERY, CARRIER_SPEED, FOREST_TREES, MAX_CARRIERS, OUTBOX_MAX, START_CARRIERS,
+  BUILD_TIME, BUILDINGS, CARRIER_EVERY, CARRIER_SPEED, FIELD_GROW_SECS, FIELD_SOW_SECS, FOREST_TREES, MAX_CARRIERS, OUTBOX_MAX, START_CARRIERS,
   START_STOCK, TERRITORY_RADIUS, type BuildingType, type Item,
 } from '../content/balance'
 import { hexDistance, hexesInRadius, type Hex } from './hex'
@@ -51,6 +51,14 @@ export interface Building {
   /** Seconds left of the construction or of the current work cycle. */
   timer: number
   worker: boolean
+  /** Seconds until a mill plants its next field. */
+  sow: number
+}
+
+/** A grain field owned by the mill (its hex key) next to it; `grown` counts seconds up to `FIELD_GROW_SECS`. */
+export interface Field {
+  mill: string
+  grown: number
 }
 
 /** The live game state. Pure: no Three.js, no DOM. */
@@ -59,6 +67,7 @@ export class World {
   buildings = new Map<string, Building>()
   carriers: Carrier[]
   workers: Worker[] = []
+  fields = new Map<string, Field>()
   stock: Record<Item, number> = { ...START_STOCK }
   /** Trees left per forest hex; a hex at 0 becomes meadow and is appended to `cleared` (the renderer reads it). */
   trees = new Map<string, number>()
@@ -82,6 +91,10 @@ export class World {
   }
 
   private isHq = (h: Hex) => hexKey(h) === hexKey(this.map.hq)
+  /** A meadow hex with nothing on it: no HQ, road, building or field. */
+  private freeMeadow = (h: Hex) =>
+    this.map.tiles.get(hexKey(h))?.terrain === 'meadow' && !this.isHq(h) && !this.roads.has(hexKey(h)) &&
+    !this.buildings.has(hexKey(h)) && !this.fields.has(hexKey(h))
   /** A hex carriers can stand on: a road or the HQ. */
   private linked = (h: Hex) => this.isHq(h) || this.roads.has(hexKey(h))
 
@@ -93,6 +106,7 @@ export class World {
       !this.isHq(h) &&
       !this.roads.has(key) &&
       !this.buildings.has(key) &&
+      !this.fields.has(key) &&
       hexDistance(h, this.map.hq) <= TERRITORY_RADIUS &&
       neighbours(h).some(this.linked)
     )
@@ -104,7 +118,7 @@ export class World {
    */
   private entranceFor(h: Hex, current = -1): number {
     const ns = neighbours(h)
-    const free = (n: Hex) => this.map.tiles.get(hexKey(n))?.terrain === 'meadow' && !this.buildings.has(hexKey(n)) && !this.isHq(n)
+    const free = (n: Hex) => this.map.tiles.get(hexKey(n))?.terrain === 'meadow' && !this.buildings.has(hexKey(n)) && !this.isHq(n) && !this.fields.has(hexKey(n))
     if (current >= 0 && this.linked(ns[current])) return current
     const linked = ns.findIndex(this.linked)
     if (linked >= 0) return linked
@@ -125,17 +139,25 @@ export class World {
       !this.isHq(h) &&
       !this.roads.has(key) &&
       !this.buildings.has(key) &&
+      !this.fields.has(key) &&
       hexDistance(h, this.map.hq) <= TERRITORY_RADIUS &&
+      (!BUILDINGS[type].fields || this.fieldSpots(h).length > 0) &&
       (!near || hexesInRadius(h, near.radius).some((n) => this.map.tiles.get(hexKey(n))?.terrain === near.terrain)) &&
       this.entranceFor(h) >= 0
     )
+  }
+
+  /** Where a mill at `h` can plant: free meadow neighbours, except its entrance (a road may still be laid there). */
+  private fieldSpots(h: Hex, entrance = this.entranceFor(h)): Hex[] {
+    const doors = new Set([...this.buildings.values()].map((b) => b.entrance >= 0 && hexKey(neighbours(b.hex)[b.entrance])))
+    return neighbours(h).filter((n, i) => i !== entrance && this.freeMeadow(n) && !doors.has(hexKey(n))) // keep other buildings' entrances free
   }
 
   /** Places a construction site; carriers bring its materials from the stock. */
   place(type: BuildingType, h: Hex): boolean {
     if (!this.canPlace(type, h)) return false
     this.buildings.set(hexKey(h), {
-      type, hex: h, entrance: this.entranceFor(h), state: 'site', inbox: {}, incoming: {}, outbox: [], timer: 0, worker: false,
+      type, hex: h, entrance: this.entranceFor(h), state: 'site', inbox: {}, incoming: {}, outbox: [], timer: 0, worker: false, sow: 0,
     })
     this.reaim()
     return true
@@ -157,6 +179,7 @@ export class World {
     if (b.state !== 'site' && b.state !== 'building') for (const [item, n] of Object.entries(b.inbox) as [Item, number][]) this.stock[item] += n
     for (const o of b.outbox) if (!o.claimed) this.stock[o.item]++
     this.workers = this.workers.filter((w) => w.building !== key)
+    for (const [k, f] of this.fields) if (f.mill === key) this.fields.delete(k)
     this.buildings.delete(key)
     this.reaim()
     return true
@@ -165,7 +188,16 @@ export class World {
   /** Builds a road on a free hex, or removes the road that is there. */
   toggleRoad(h: Hex): 'built' | 'removed' | null {
     const key = hexKey(h)
-    if (this.roads.delete(key)) return this.reaim(), 'removed'
+    if (this.roads.delete(key)) {
+      this.reaim()
+      // Carriers whose way (or standing hex) ran over this road stop: with a job they give it up and go home.
+      for (const c of this.carriers) {
+        if (![c.at, ...c.path].some((p) => hexKey(p) === key)) continue
+        if (c.job) this.abort(c)
+        else c.path = []
+      }
+      return 'removed'
+    }
     if (!this.canBuildRoad(h)) return null
     this.roads.add(key)
     this.reaim()
@@ -383,12 +415,29 @@ export class World {
       if (path) this.workers.push({ building: key, at: this.map.hq, path, t: 0 })
       return
     }
+    if (BUILDINGS[b.type].fields) this.tendFields(b, dt)
     if (b.state === 'working') {
       b.timer -= dt
       if (b.timer > 0) return
       b.outbox.push({ item: work.out, claimed: false })
     }
     b.state = this.startWork(b) ? 'working' : 'blocked'
+  }
+
+  /** A mill sows a field on a free neighbour now and then, and harvests ripe ones into its outbox as grain. */
+  private tendFields(b: Building, dt: number) {
+    const key = hexKey(b.hex)
+    for (const f of this.fields.values()) {
+      if (f.mill !== key) continue
+      f.grown = Math.min(FIELD_GROW_SECS, f.grown + dt)
+      if (f.grown >= FIELD_GROW_SECS && b.outbox.length < OUTBOX_MAX) f.grown = 0, b.outbox.push({ item: 'grain', claimed: false })
+    }
+    b.sow -= dt
+    const spot = b.sow <= 0 ? this.fieldSpots(b.hex, b.entrance)[0] : undefined
+    if (!spot) return
+    this.fields.set(hexKey(spot), { mill: key, grown: 0 })
+    b.sow = FIELD_SOW_SECS
+    this.reaim() // another building may have pointed its entrance at this hex
   }
 
   private move(e: Walker, dt: number): boolean {

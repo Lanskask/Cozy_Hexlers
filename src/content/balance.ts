@@ -9,16 +9,19 @@ export const FOREST_TREES = 5 // logs one forest hex yields before it turns into
 export const OUTBOX_MAX = 4 // a building stops producing when this many items wait for pickup
 
 export type BuildingType = 'woodcutter' | 'sawmill' | 'quarry' | 'mill' | 'bakery' | 'watchtower'
-export type Item = 'log' | 'plank' | 'stone'
-export const START_STOCK: Record<Item, number> = { log: 0, plank: 30, stone: 20 }
-/** One work cycle: take `in` from the inbox, wait `secs`, put `out` in the outbox. `tree` also fells a tree in range. */
+export const FIELD_SOW_SECS = 10 // a mill plants one new field this often, while it has free meadow next to it
+export const FIELD_GROW_SECS = 20 // a field is ripe this long after it was planted or last harvested
+
+export type Item = 'log' | 'plank' | 'stone' | 'grain' | 'flour' | 'bread'
+export const START_STOCK: Record<Item, number> = { log: 0, plank: 30, stone: 20, grain: 0, flour: 0, bread: 0 }
+/** One work cycle: take `in` from the inbox, wait `secs`, put `out` in the outbox. `tree` also fells a tree in range. A building with `fields` plants and harvests grain fields next to it. */
 export interface Work { in?: Partial<Record<Item, number>>; out: Item; secs: number; tree?: boolean }
 /** Cost and the terrain that must lie within `radius` of the building (from the brief's table). */
-export const BUILDINGS: Record<BuildingType, { name: string; cost: Partial<Record<Item, number>>; near?: { terrain: 'forest' | 'rocks'; radius: number }; work?: Work }> = {
+export const BUILDINGS: Record<BuildingType, { name: string; cost: Partial<Record<Item, number>>; near?: { terrain: 'forest' | 'rocks'; radius: number }; work?: Work; fields?: boolean }> = {
   woodcutter: { name: 'Woodcutter', cost: { plank: 2 }, near: { terrain: 'forest', radius: 2 }, work: { out: 'log', secs: 8, tree: true } },
   sawmill: { name: 'Sawmill', cost: { plank: 2, stone: 2 }, work: { in: { log: 1 }, out: 'plank', secs: 6 } },
-  quarry: { name: 'Quarry', cost: { plank: 2 }, near: { terrain: 'rocks', radius: 2 } },
-  mill: { name: 'Mill', cost: { plank: 3, stone: 2 } },
-  bakery: { name: 'Bakery', cost: { plank: 3, stone: 3 } },
+  quarry: { name: 'Quarry', cost: { plank: 2 }, near: { terrain: 'rocks', radius: 2 }, work: { out: 'stone', secs: 8 } },
+  mill: { name: 'Mill', cost: { plank: 3, stone: 2 }, fields: true, work: { in: { grain: 1 }, out: 'flour', secs: 6 } },
+  bakery: { name: 'Bakery', cost: { plank: 3, stone: 3 }, work: { in: { flour: 1 }, out: 'bread', secs: 8 } },
   watchtower: { name: 'Watchtower', cost: { plank: 2, stone: 4 } },
 }

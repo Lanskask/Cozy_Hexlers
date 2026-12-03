@@ -14,7 +14,7 @@ const menu = createBuildMenu((t) => (tool = t))
 createSeedBar('meadow', (seed) => {
   world = new World(generateMap(seed))
   scene.setWorld(world)
-  Object.assign(window, { world }) // lets scripts/verify-build.mjs inspect the game
+  Object.assign(window, { world, scene }) // lets scripts/verify-build.mjs inspect the game
 })
 
 const ok = (h: Parameters<World['canPlace']>[1]) =>
