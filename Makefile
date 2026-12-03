@@ -41,6 +41,7 @@ verify: build ## Headless Chrome on dist/index.html: no console errors, then the
 	$(PY) scripts/stages/iteration_7_scoring.py
 	$(PY) scripts/stages/iteration_8_comedy.py
 	$(PY) scripts/stages/iteration_9_saves.py
+	$(PY) scripts/stages/iteration_9_verifier.py
 
 screenshot: build ## Screenshot the built game into dist-screenshot.png
 	$(PY) scripts/screenshot.py

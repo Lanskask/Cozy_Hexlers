@@ -3,9 +3,12 @@ import type { World } from '../sim/world'
 /** The cheerful end screen: shown once when `world.endState` becomes 'end'; "Keep building" switches to sandbox. */
 export function createEndScreen() {
   let el: HTMLElement | null = null
+  let shownFor: World | null = null
   return {
     update(w: World, best = 0) {
+      if (el && shownFor !== w) el.remove(), (el = null) // another world was loaded: rebuild for it
       if (w.endState === 'end' && !el) {
+        shownFor = w
         el = document.createElement('div')
         el.id = 'endscreen'
         const stars = [1, 2, 3].map((n) => `<span class="${n <= w.stars ? '' : 'off'}">★</span>`).join('')
