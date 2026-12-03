@@ -73,7 +73,7 @@ export const MISSING_BARKS = [
   'No {item}. I am just standing here, looking busy.',
   'Is anybody bringing {item}? Anybody?',
   'I would work, but there are no {item}.',
-  '{item}? Never heard of her. I wish I had some.',
+  'Do we have {item}? Asking for a friend.',
 ]
 
 export const ITEM_NOUN: Record<Item, string> = { log: 'logs', plank: 'planks', stone: 'stone', grain: 'grain', flour: 'flour', bread: 'bread' }

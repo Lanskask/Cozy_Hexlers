@@ -146,3 +146,29 @@
   minutes per map; the stage script only shows the chain earning about 60 points in the first minute at x3 speed, which
   is not a measurement of a full map.
 - **`BUILD_CHAIN_JS` moved to `scripts/common/chain.py`** so the iteration 5 and 7 stage scripts share it.
+
+## Iteration 8: comedy and polish
+
+- **Bubbles are keyed by settler in `World.bubbles`** (`c<id>` carrier, `b<hexKey>` building), so "at most one per
+  settler" holds by construction; a forced second bark does not replace a visible one. Reason: simplest structure that
+  the brief's rule needs.
+- **Barks have their own rng** (`makeRng(seed + ':barks')`) and only read the economy, so the economy is identical with
+  `World.barks` on or off (test). Scheduling lives in `sim/world.ts`, texts in `content/barks.ts`, DOM bubbles in
+  `ui/bubbles.ts`. Interval is 20-40 s (`BARK_MIN`, `BARK_MAX`), a bubble stays 4 s and fades in the last 0.6 s.
+- **A worker's bark belongs to its building**, not to the worker object (the worker stands next to it). The watchtower
+  has no worker, so a finished tower speaks itself (its 6 barks would otherwise never be used).
+- **Missing input**: a blocked building shows a small "no logs" tag while it lacks an input, and half of its barks are
+  about it. Derived from the state (`missingInput`), nothing stored.
+- **Naps only happen away from the HQ.** A carrier waiting inside the HQ is not drawn, so a nap there would be
+  invisible. It sits down after 12 s idle (`NAP_AFTER`) and wakes the moment it gets a job.
+- **Comic poses use the clips the Mini Characters already have** (`sit`, `jump`, `attack-melee-right` for the fist,
+  `idle`, `walk`); `spawn(...).userData.play(name)` switches them. No new transforms were needed. The jump lasts 2 s
+  after a goal is done (`World.cheerUntil`).
+- **Info panel**: left-click with no tool selects a hex; data comes from `sim/info.ts` (`describeHex`, testable without
+  DOM). Picking a tool clears the selection. Keys `1`-`6` pick buildings (keyboard hints on the buttons).
+- **End screen no longer blocks the page**: the overlay ignores the pointer (only its card takes clicks) and the seed
+  bar and top bar sit above it, so "New island" works without clicking "Keep building" first.
+- **Credits** list the kits the catalog uses (a test compares them with `catalog.ts`); the Castle and Fantasy Town kits
+  are not used and not listed.
+- **One panel style** (warm paper, soft edge, round corners) shared by seed bar, HUD, build menu, goals and info panel
+  through CSS variables in `index.html`.

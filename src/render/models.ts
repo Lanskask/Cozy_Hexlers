@@ -41,23 +41,35 @@ function placeholder({ shape, color, size }: ModelDef['placeholder']): THREE.Obj
   return g
 }
 
-/** Returns an object right away (placeholder) and swaps in the real model when it has loaded. */
+/** Returns an object right away (placeholder) and swaps in the real model when it has loaded.
+ * `root.userData.play(name)` switches the looping clip (ignored while the model is a placeholder or has no such clip). */
 export function spawn(key: ModelKey, mixers?: THREE.AnimationMixer[]): THREE.Group {
   const def = catalog[key] as ModelDef
   const root = new THREE.Group()
   root.add(placeholder(def.placeholder))
+  let want = def.anim
+  let apply = () => {}
+  root.userData.play = (name: string) => ((want = name), apply())
   void load(key).then((m) => {
     if (!m) return
     const model = clone(m.scene)
     model.scale.setScalar(def.scale)
     root.clear()
     root.add(model)
-    const clip = def.anim && m.clips.find((c) => c.name === def.anim)
-    if (clip && mixers) {
-      const mixer = new THREE.AnimationMixer(model)
-      mixer.clipAction(clip).play()
-      mixers.push(mixer)
+    if (!mixers) return
+    const mixer = new THREE.AnimationMixer(model)
+    mixers.push(mixer)
+    let cur: THREE.AnimationAction | undefined
+    apply = () => {
+      const clip = m.clips.find((c) => c.name === want)
+      if (!clip) return
+      const next = mixer.clipAction(clip)
+      if (next === cur) return
+      next.reset().play()
+      if (cur) cur.crossFadeTo(next, 0.2, false)
+      cur = next
     }
+    apply()
   })
   return root
 }
