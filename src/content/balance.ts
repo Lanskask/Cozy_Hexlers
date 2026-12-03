@@ -37,3 +37,10 @@ export const POINTS = {
 }
 /** Production points: per item delivered from a building (to a building or the HQ). */
 export const DELIVERY_POINTS: Record<Item, number> = { log: 1, plank: 2, stone: 2, grain: 1, flour: 2, bread: 5 }
+
+/** Comedy: every settler speaks every BARK_MIN..BARK_MAX seconds; a bubble stays BARK_SECS. */
+export const BARK_MIN = 20
+export const BARK_MAX = 40
+export const BARK_SECS = 4
+export const NAP_AFTER = 12 // seconds a carrier stands idle on the road before it sits down
+export const CHEER_SECS = 2 // everybody jumps this long when a goal is reached

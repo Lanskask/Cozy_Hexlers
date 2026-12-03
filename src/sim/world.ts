@@ -1,9 +1,12 @@
 import {
-  BUILD_TIME, BUILDINGS, CARRIER_EVERY, CARRIER_SPEED, FIELD_GROW_SECS, FIELD_SOW_SECS, FOREST_TREES, MAX_CARRIERS, OUTBOX_MAX, START_CARRIERS,
+  BARK_MAX, BARK_MIN, BARK_SECS, CHEER_SECS, NAP_AFTER, BUILD_TIME, BUILDINGS, CARRIER_EVERY, CARRIER_SPEED, FIELD_GROW_SECS, FIELD_SOW_SECS, FOREST_TREES, MAX_CARRIERS, OUTBOX_MAX, START_CARRIERS,
   START_STOCK, TERRITORY_RADIUS, TOWER_RADIUS, DELIVERY_POINTS, type BuildingType, type Item,
 } from '../content/balance'
+import { BARKS, CARRIER_BARKS, missingBark, pick } from '../content/barks'
 import { GOALS, type Goal } from '../content/goals'
 import { updateGoals } from './goals'
+import { missingInput } from './info'
+import { makeRng } from './rng'
 import { adjacency } from './score'
 import { hexesInRadius, type Hex } from './hex'
 import { hexKey, neighbours, type GameMap } from './mapgen'
@@ -30,6 +33,11 @@ export interface Carrier extends Walker {
   job: Job | null
   /** The item in the carrier's hands (the same as `job.item` once picked up). */
   carrying: Item | null
+  /** Seconds standing idle; after `NAP_AFTER` away from the HQ the carrier naps (`napping`). */
+  idle: number
+  napping: boolean
+  /** When the carrier speaks next (`World.time`). */
+  nextBark: number
 }
 
 /** A production building's worker. Walks from the HQ; once inside, the building may work. */
@@ -58,7 +66,14 @@ export interface Building {
   sow: number
   /** Adjacency points this building currently earns (see score.ts). */
   points: number
+  /** When the worker (or a tower's lookout) speaks next, and the comic pose he holds until `poseUntil`. */
+  nextBark: number
+  pose: 'fist' | null
+  poseUntil: number
 }
+
+/** A speech bubble over a settler: carriers are keyed `c<id>`, buildings `b<hexKey>`. One per key by construction. */
+export interface Bubble { text: string; until: number }
 
 /** Points earned at `hex`, for the "+5" pop-up; the UI reads new entries by index. */
 export interface Gain { hex: Hex; points: number }
@@ -93,19 +108,28 @@ export class World {
   /** playing -> end (all goals done, the end screen shows) -> sandbox (after "Keep building"); never goes back. */
   endState: 'playing' | 'end' | 'sandbox' = 'playing'
   stars = 0
+  /** Comedy: bubbles, and when the goal cheer ends. Own rng, so the economy never sees it. Off in tests of determinism. */
+  barks = true
+  bubbles = new Map<string, Bubble>()
+  cheerUntil = 0
+  private cheered = 0
+  private barkRng: () => number
   private reach: Set<string> | null = null
   private ownedCache: Set<string> | null = null
   /** Grows whenever the territory changes, so the renderer knows when to redraw the border. */
   territoryRev = 0
 
   constructor(public map: GameMap) {
+    this.barkRng = makeRng(`${map.seed}:barks`)
     this.carriers = Array.from({ length: START_CARRIERS }, (_, id) => this.newCarrier(id))
     for (const [k, t] of map.tiles) if (t.terrain === 'forest') this.trees.set(k, FOREST_TREES)
   }
 
   private newCarrier(id: number): Carrier {
-    return { id, at: this.map.hq, path: [], t: 0, job: null, carrying: null }
+    return { id, at: this.map.hq, path: [], t: 0, job: null, carrying: null, idle: 0, napping: false, nextBark: this.barkTime() }
   }
+
+  private barkTime = () => this.time + BARK_MIN + this.barkRng() * (BARK_MAX - BARK_MIN)
 
   get busyCarriers() {
     return this.carriers.filter((c) => c.job).length
@@ -216,7 +240,7 @@ export class World {
   place(type: BuildingType, h: Hex): boolean {
     if (!this.canPlace(type, h)) return false
     this.buildings.set(hexKey(h), {
-      type, hex: h, entrance: this.entranceFor(h), state: 'site', inbox: {}, incoming: {}, outbox: [], timer: 0, worker: false, sow: 0, points: 0,
+      type, hex: h, entrance: this.entranceFor(h), state: 'site', inbox: {}, incoming: {}, outbox: [], timer: 0, worker: false, sow: 0, points: 0, nextBark: this.barkTime(), pose: null, poseUntil: 0,
     })
     this.reaim()
     this.refreshScore()
@@ -528,5 +552,33 @@ export class World {
       if (this.move(w, dt)) this.buildings.get(w.building)!.worker = true
     }
     updateGoals(this)
+    if (this.done.size > this.cheered) this.cheered = this.done.size, this.cheerUntil = this.time + CHEER_SECS
+    if (this.barks) this.speak(dt)
+  }
+
+  /** Bubbles, naps and poses. Reads the economy, never changes it. */
+  private speak(dt: number) {
+    const t = this.time
+    for (const [k, b] of this.bubbles) if (b.until <= t) this.bubbles.delete(k)
+    const say = (key: string, text: string) => this.bubbles.has(key) || this.bubbles.set(key, { text, until: t + BARK_SECS })
+    for (const c of this.carriers) {
+      const key = `c${c.id}`
+      c.idle = !c.job && !c.path.length ? c.idle + dt : 0
+      const wasNapping = c.napping
+      c.napping = c.idle >= NAP_AFTER && !this.isHq(c.at) // inside the HQ nobody can see it
+      if (c.napping) this.bubbles.set(key, { text: 'Zzz...', until: t + BARK_SECS })
+      else if (wasNapping) this.bubbles.delete(key)
+      if (t >= c.nextBark) c.nextBark = this.barkTime(), c.napping || say(key, pick(CARRIER_BARKS, this.barkRng))
+    }
+    for (const [k, b] of this.buildings) {
+      if (b.pose && t >= b.poseUntil) b.pose = null
+      if (t < b.nextBark) continue
+      const lookout = b.type === 'watchtower' && b.state === 'idle'
+      if (!lookout && !(b.worker && BUILDINGS[b.type].work)) continue
+      b.nextBark = this.barkTime()
+      const lacks = missingInput(b)
+      say(`b${k}`, lacks && this.barkRng() < 0.5 ? missingBark(lacks, this.barkRng) : pick(BARKS[b.type], this.barkRng))
+      if (b.type === 'woodcutter' && b.state === 'working') b.pose = 'fist', b.poseUntil = t + BARK_SECS
+    }
   }
 }
