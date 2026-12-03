@@ -43,6 +43,7 @@ describe('generateMap', () => {
       const m = generateMap(s)
       expect(m.tiles.get(hexKey(m.hq))!.terrain).toBe('meadow')
       const near = hexesInRadius(m.hq, 3).map((h) => m.tiles.get(hexKey(h))!.terrain)
+      for (const n of neighbours(m.hq)) expect(['meadow', 'water']).toContain(m.tiles.get(hexKey(n))?.terrain) // roads can start
       expect(near.filter((t) => t === 'forest').length).toBeGreaterThanOrEqual(4)
       expect(near.filter((t) => t === 'rocks').length).toBeGreaterThanOrEqual(3)
       expect(near.filter((t) => t === 'meadow').length).toBeGreaterThanOrEqual(8)

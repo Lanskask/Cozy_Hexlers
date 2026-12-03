@@ -26,3 +26,15 @@ export function hexesInRadius(center: Hex, radius: number): Hex[] {
   }
   return out
 }
+
+/** The hex under a world point (inverse of `hexToWorld`), using cube rounding. */
+export function worldToHex(x: number, z: number): Hex {
+  const r = z / ROW
+  const q = x - r / 2
+  let rq = Math.round(q), rr = Math.round(r)
+  const s = -q - r, rs = Math.round(s)
+  const dq = Math.abs(rq - q), dr = Math.abs(rr - r), ds = Math.abs(rs - s)
+  if (dq > dr && dq > ds) rq = -rr - rs
+  else if (dr > ds) rr = -rq - rs
+  return { q: rq + 0, r: rr + 0 } // + 0 turns -0 into 0
+}

@@ -13,12 +13,27 @@
 
 ## Iteration 1: map and camera
 
-- **Island growth, not thresholding.** Land is grown from the HQ hex, always adding the best-scoring neighbouring hex, until it
-  has 85-110 hexes. That makes the island one connected piece by construction (tested over 200 seeds). Reason: your
-  requirement of "about 80-120 hexes, surrounded by water".
+- **Island growth, not thresholding.** Land is grown from the HQ hex, always adding the best-scoring neighbouring hex,
+  until it has 85-110 hexes. That makes the island one connected piece by construction (tested over 200 seeds). Reason:
+  your requirement of "about 80-120 hexes, surrounded by water".
 - **Kenney forest and rock tiles already contain trees and rocks**, so I add no extra props there (it looked cluttered).
   Meadows get the odd lone tree. Trees are not yet something the woodcutter can chop; that comes in iteration 4.
 - **Hills are cosmetic**: a meadow drawn with the hill tile model. Still buildable.
-- **Fair start** is forced after generation: within radius 3 of the HQ there are at least 8 meadow, 4 forest and 3 rock hexes.
+- **Fair start** is forced after generation: within radius 3 of the HQ there are at least 8 meadow, 4 forest and 3 rock
+  hexes.
 - **No screen-edge panning**: the brief said "WASD, or the screen edge"; I took WASD and right/middle drag.
 - Default seed is "meadow". The camera starts zoomed out so the whole island is visible.
+
+## Iteration 3: roads and carriers
+
+- **Iteration 2 was skipped**, so I pulled forward only what roads need: the HQ model and the radius-3 territory border.
+  Placing and demolishing buildings is still open (see `docs/PLAN.md`).
+- **Roads go on meadow only, inside the territory, and must touch the HQ or another road.** The network is connected by
+  construction, so pathfinding from the HQ always succeeds. Clicking an existing road removes it.
+- **Carriers only inspect new roads for now**: one walks to the new hex and back. Real deliveries come in iteration 4.
+  Carriers resting in the HQ are not drawn.
+- **A road is drawn with the Kenney dirt tile** lifted to the grass top (the dirt tile is 0.1 lower than grass).
+- **The ring of six hexes around the HQ is forced to meadow**, otherwise some seeds had no place to start a road.
+- **Simulation runs at 10 ticks per second** (brief) with an accumulator in the render loop; carriers are drawn at their
+  sim position without extra smoothing.
+- `window.world` is exposed so `scripts/verify-build.mjs` can check that clicks really built roads.
