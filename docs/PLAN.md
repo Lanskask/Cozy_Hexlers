@@ -35,7 +35,7 @@ iteration is committed.
 ## Iteration 0: scaffold (done)
 
 Vite, TypeScript, Three.js, Vitest, Bun. Kenney models in `src/assets/models/`, copied by `make assets`. Single-file
-build with `vite-plugin-singlefile`, checked by `scripts/verify-build.mjs`.
+build with `vite-plugin-singlefile`, checked by `scripts/verify_build.py`.
 
 ## Iteration 1: island and camera (done)
 
@@ -110,9 +110,10 @@ Not built: the right-hand panel with the selected building's state (the top bar 
 - `src/sim/scoring.ts`: adjacency points (woodcutter per forest hex, quarry per rock hex, mill per field, bakery next to
   a mill bonus) recomputed when the map changes; production points per delivered good.
 - Placement preview: hover shows the points the building would earn; a "+5" pop-up when points are earned.
-- `src/content/goals.ts`: 3-5 goals per map ("Bake 30 bread", "Own 60 hexes", "Reach 500 points", "Connect every quarry
-  to the HQ"). Goals panel with progress; end screen with 1-3 stars and "Keep building" (sandbox, no fail).
-- Pace the numbers so a map takes 15-20 minutes.
+- `src/content/goals.ts`: 3-5 goals per map ("Bake 90 bread", "Own N hexes" (a share of the land), "Reach 1000 points",
+  "Connect every quarry to the HQ"). Goals panel with progress; end screen with 1-3 stars and "Keep building" (sandbox,
+  no fail).
+- Pace the numbers so a map takes 12-20 minutes.
 
 ## Iteration 8: comedy and polish (done)
 

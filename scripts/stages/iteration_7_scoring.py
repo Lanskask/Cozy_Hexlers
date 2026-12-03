@@ -31,7 +31,7 @@ with open_game() as (page, problems):
         problems.append(f"score not shown or zero: {score} / {hud}")
     if len(goals) < 3:
         problems.append("goals panel is empty")
-    if any(g == "Bake 30 bread 0/30" for g in goals):
+    if any(g.startswith("Bake") and g.endswith(" 0/" + g.split("/")[-1]) for g in goals):
         problems.append("bread goal did not move: " + str(goals))
     shot(page, "dist-score.png")
 
@@ -52,7 +52,7 @@ with open_game() as (page, problems):
         problems.append("no woodcutter spot")
 
     # Force-complete the goals to see the end screen; it must show once and "Keep building" must close it.
-    page.evaluate("() => { const w = window.world; w.goals = w.goals.filter((g) => g.kind === 'points'); w.production = 1000 }")
+    page.evaluate("() => { const w = window.world; w.goals = w.goals.filter((g) => g.kind === 'points'); w.production = w.goals[0].target }")
     page.wait_for_timeout(600)
     shows = world(page, "document.querySelectorAll('#endscreen').length")
     shot(page, "dist-end.png")

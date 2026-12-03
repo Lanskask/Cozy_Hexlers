@@ -64,7 +64,7 @@ with open_game(width=1280, height=800) as (page, problems):
         problems.append("Esc did not close the credits")
 
     # Goal reached: everyone jumps, the end screen shows, and the seed bar below it must still be clickable.
-    page.evaluate("() => { const w = window.world; w.goals = w.goals.filter((g) => g.kind === 'points'); w.production = 1000 }")
+    page.evaluate("() => { const w = window.world; w.goals = w.goals.filter((g) => g.kind === 'points'); w.production = w.goals[0].target }")
     page.wait_for_timeout(250)
     cheer = world(page, "window.world.cheerUntil > window.world.time")
     print("cheering:", cheer)

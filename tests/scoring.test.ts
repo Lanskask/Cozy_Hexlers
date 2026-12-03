@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DELIVERY_POINTS, POINTS } from '../src/content/balance'
-import { GOALS, type Goal } from '../src/content/goals'
+import { GOALS, goalsFor, type Goal } from '../src/content/goals'
+import { generateMap } from '../src/sim/mapgen'
 import { hexesInRadius, type Hex } from '../src/sim/hex'
 import { hexKey, type GameMap, type Tile } from '../src/sim/mapgen'
 import { goalProgress, starsFor } from '../src/sim/goals'
@@ -140,8 +141,27 @@ describe('goals', () => {
   })
   it('hexes: the owned land hex count', () => {
     const w = new World(map())
-    expect(goalProgress(w, goal('hexes')).value).toBe(37)
-    expect(w.done.has(goal('hexes').id)).toBe(false)
+    const g = w.goals.find((x) => x.kind === 'hexes')!
+    expect(goalProgress(w, g).value).toBe(37)
+    expect(w.done.has(g.id)).toBe(false)
+  })
+  it('hexes: the target is a share of the island land, above the HQ start and within reach', () => {
+    const land = (m: GameMap) => [...m.tiles.values()].filter((t) => t.terrain !== 'water').length
+    const targets = ['meadow', 'hills', 'a', 'b', 'c', 'd', 'e', 'f'].map((seed) => {
+      const m = generateMap(seed)
+      const w = new World(m)
+      const t = w.goals.find((x) => x.kind === 'hexes')!
+      expect(t.target).toBeGreaterThan(w.territoryCount()) // not done at the start
+      expect(t.target).toBeLessThan(land(m)) // all the land is never required
+      expect(t.text).toContain(String(t.target))
+      return t.target
+    })
+    expect(new Set(targets).size).toBeGreaterThan(1) // it follows the map
+    expect(goalsFor(200).find((x) => x.kind === 'hexes')!.target).toBeGreaterThan(goalsFor(100).find((x) => x.kind === 'hexes')!.target)
+  })
+  it('points: finishing needs less than 2 stars, and 3 stars need more than 2', () => {
+    expect(goal('points').target).toBeLessThan(POINTS.stars[1])
+    expect(POINTS.stars[1]).toBeLessThan(POINTS.stars[2])
   })
   it('points: the score', () => {
     const w = new World(map())

@@ -34,7 +34,7 @@ const show = (w: World) => {
   scene.setWorld(world)
   popups.reset(world)
   selected = null
-  Object.assign(window, { world, scene }) // lets scripts/verify-build.mjs inspect the game
+  Object.assign(window, { world, scene }) // lets scripts/verify_build.py inspect the game
 }
 const seedBar = createSeedBar('meadow', (seed) => show(new World(generateMap(seed))))
 const store = createSaveStore(browserStorage())

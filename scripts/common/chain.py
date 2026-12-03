@@ -8,9 +8,8 @@ const w = window.world
 const key = (h) => `${h.q},${h.r}`
 const DIRS = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]]
 const nb = (h) => DIRS.map(([q, r]) => ({ q: h.q + q, r: h.r + r }))
-const near = (h) => Math.max(Math.abs(h.q), Math.abs(h.r), Math.abs(h.q + h.r)) <= 3
-const spots = []
-for (let q = -3; q <= 3; q++) for (let r = -3; r <= 3; r++) if (near({ q, r })) spots.push({ q, r })
+const near = (h) => w.owns(h) // anywhere in the territory (towers may have grown it)
+const spots = [...w.owned].map((k) => { const [q, r] = k.split(',').map(Number); return { q, r } })
 // Place `type` on the first spot that works and lay a road to its door: breadth-first over free meadow (existing
 // roads are walked for free), then build in path order.
 const free = (h) => w.map.tiles.get(key(h))?.terrain === 'meadow' && !w.buildings.has(key(h)) && !w.roads.has(key(h)) && key(h) !== '0,0'

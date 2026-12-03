@@ -8,16 +8,17 @@ Usage: PYTHONPATH=scripts scripts/.venv/bin/python scripts/stages/iteration_9_ve
 from common import open_game, report, shot, world
 
 with open_game(width=1280, height=800) as (page, problems):
-    page.evaluate("() => { const w = window.world; w.goals = w.goals.filter((g) => g.kind === 'points'); w.production = 1000 }")
+    page.evaluate("() => { const w = window.world; w.goals = w.goals.filter((g) => g.kind === 'points'); w.production = w.goals[0].target }")
     page.wait_for_selector("#endscreen")
     page.click("#savebar [data-open]")
     page.click("[data-save='1']")
-    page.evaluate("() => { window.world.production = 1500 }")  # the open end screen now shows 1500
+    target = world(page, "window.world.goals[0].target")
+    page.evaluate("() => { window.world.production *= 1.5 }")  # the open end screen now shows 1.5 times as much
     page.wait_for_timeout(500)
-    page.click("[data-load='1']")  # loads the 1000-point world while the end screen is still open
+    page.click("[data-load='1']")  # loads the saved world while the end screen is still open
     page.wait_for_timeout(500)
     shown = world(page, "document.querySelector('#endscreen b').textContent")
-    if shown != "1000":
+    if shown != str(target):
         problems.append(f"end screen shows a replaced world's score: {shown}")
     shot(page, "dist-saves-endscreen.png")
     page.click("#endscreen button")
