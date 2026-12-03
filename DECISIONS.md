@@ -172,3 +172,39 @@
   are not used and not listed.
 - **One panel style** (warm paper, soft edge, round corners) shared by seed bar, HUD, build menu, goals and info panel
   through CSS variables in `index.html`.
+
+## Iteration 9: saves
+
+- **Autosave runs on wall-clock time, every 60 s (`AUTOSAVE_SECS`), plus once on `pagehide`.** Sim time would save
+  rarely at pause and often at x3; the goal is "closing the tab loses little", which is wall-clock. Reason: simplest
+  rule that meets the brief. An untouched island (no roads, no buildings) is not autosaved.
+- **A save stores state, not the map.** Loading rebuilds the island from the seed with `generateMap` and puts roads,
+  buildings, carriers with their jobs and items in transit, workers, fields, trees left, stock, score parts, goals done,
+  end state, time and both comedy timers on it. Felled forest hexes come back as meadow from the tree counts. Reason:
+  the map is a pure function of the seed (brief), so the file stays about 3 KB.
+- **Determinism is a tested property**: 300 s continuous equals 150 s, save, load, 150 s, state for state (test in
+  `tests/save.test.ts`, also mid-construction and mid-delivery). That needed the bark generator's state in the file
+  (`Rng.state`, one 32-bit number) and every timer, `cheered` and `nextBark` included. Maps and Sets are saved as arrays
+  of entries because the sim iterates them in insertion order. Not saved on purpose: `gains` (pop-ups), `cleared`
+  (renderer cursor), caches and `territoryRev`; none feeds back into the sim. The goal list itself is content, only the
+  ids done are saved.
+- **Import is validated at the trust boundary** (`parseSave`): size cap 1 MB, `JSON.parse` with a reviver that refuses
+  `__proto__`, `constructor` and `prototype` anywhere, exact version match (older and newer are refused with the
+  versions in the message, no migration: there is only version 1), every number range-checked (whole, non-negative, at
+  most 1e9; only `timer` and `sow` may be negative, as in real play), every hex must exist on the rebuilt map, array
+  length caps, only known item and building names. Only whitelisted fields are copied, so nothing from the file reaches
+  the World as an object.
+- **Consistency checks beat trust**: a well-formed but forged file could still crash the sim (a claimed outbox item no
+  job points at). So `checkJobs` verifies that `incoming` equals the jobs heading for a building and `claimed` equals
+  the unpicked jobs leaving it, and a 50-tick trial run on a throwaway copy must not throw. A rejected import never
+  touches the running game: the new World is built first and swapped in only on success.
+- **Storage is guarded, never assumed.** `sim/saveStore.ts` takes a two-method storage (or `null`) and treats every
+  failure as "unavailable"; the panel then says so in red and offers Export / Import. Best scores are kept as entries,
+  not an object, so a seed named `__proto__` is harmless. Best score per seed is recorded every 200 ms tick when higher
+  and shown next to the seed and on the end screen (also without storage, for the session).
+- **Continue**: if an autosave exists at start, the panel opens with it highlighted. Autosave is paused until the player
+  answers (Continue, any load, or closing the panel), otherwise the fresh island would overwrite the old save after 60
+  s. Slot and autosave texts put seeds into HTML only through an escape function (a seed is free text, also in a file).
+- **Scripts**: `open_game(profile=...)` uses a persistent Chrome profile, because a normal headless launch forgets
+  `localStorage`. With a profile directory `localStorage` on `file://` does persist between two browser runs (checked by
+  `scripts/stages/iteration_9_saves.py` and a pytest); a real browser may still block it, hence Export / Import.

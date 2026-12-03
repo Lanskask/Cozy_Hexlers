@@ -44,3 +44,6 @@ export const BARK_MAX = 40
 export const BARK_SECS = 4
 export const NAP_AFTER = 12 // seconds a carrier stands idle on the road before it sits down
 export const CHEER_SECS = 2 // everybody jumps this long when a goal is reached
+
+/** Saves: the game writes its autosave this often (wall-clock seconds, so a paused or fast game is treated alike). */
+export const AUTOSAVE_SECS = 60

@@ -6,7 +6,7 @@ import { BARKS, CARRIER_BARKS, missingBark, pick } from '../content/barks'
 import { GOALS, type Goal } from '../content/goals'
 import { updateGoals } from './goals'
 import { missingInput } from './info'
-import { makeRng } from './rng'
+import { makeRng, type Rng } from './rng'
 import { adjacency } from './score'
 import { hexesInRadius, type Hex } from './hex'
 import { hexKey, neighbours, type GameMap } from './mapgen'
@@ -112,8 +112,9 @@ export class World {
   barks = true
   bubbles = new Map<string, Bubble>()
   cheerUntil = 0
-  private cheered = 0
-  private barkRng: () => number
+  /** Goals already cheered, and the bark generator: public because `sim/save.ts` freezes and restores them. */
+  cheered = 0
+  barkRng: Rng
   private reach: Set<string> | null = null
   private ownedCache: Set<string> | null = null
   /** Grows whenever the territory changes, so the renderer knows when to redraw the border. */

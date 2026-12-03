@@ -5,16 +5,20 @@ export function hashString(s: string): number {
   return h >>> 0
 }
 
+/** A generator with its whole state exposed as one 32-bit number, so a save can freeze and restore it. */
+export type Rng = (() => number) & { state: number }
+
 /** mulberry32: small, fast, good enough for a game. Returns a function giving floats in [0, 1). */
-export function makeRng(seed: string | number): () => number {
+export function makeRng(seed: string | number): Rng {
   let a = typeof seed === 'string' ? hashString(seed) : seed >>> 0
-  return () => {
+  const next = () => {
     a = (a + 0x6d2b79f5) >>> 0
     let t = a
     t = Math.imul(t ^ (t >>> 15), t | 1)
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
+  return Object.defineProperty(next, 'state', { get: () => a, set: (v: number) => void (a = v >>> 0) }) as Rng
 }
 
 /** Smooth value noise in [0, 1) on a 2D lattice, summed over two octaves. */

@@ -37,3 +37,17 @@ def test_console_error_makes_report_fail(tmp_path):
     with pytest.raises(SystemExit) as e:
         report(problems, "x")
     assert e.value.code == 1
+
+
+def test_profile_keeps_local_storage_between_runs(tmp_path):
+    """The saves stage relies on this: with a profile directory localStorage survives a browser restart over file://."""
+    from common import open_game, world
+
+    page_file = tmp_path / "p.html"
+    page_file.write_text("<script>document.title = localStorage.getItem('k') || 'none'</script>")
+    profile = tmp_path / "profile"
+    with open_game(wait_ms=100, url=page_file.as_uri(), profile=profile) as (page, _):
+        assert world(page, "document.title") == "none"
+        page.evaluate("() => localStorage.setItem('k', 'kept')")
+    with open_game(wait_ms=100, url=page_file.as_uri(), profile=profile) as (page, _):
+        assert world(page, "document.title") == "kept"

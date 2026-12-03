@@ -3,7 +3,7 @@ export function createSeedBar(initial: string, onSeed: (seed: string) => void) {
   const bar = document.createElement('div')
   bar.id = 'seedbar'
   bar.innerHTML = `
-    <label>Seed <input type="text" maxlength="24" spellcheck="false"></label>
+    <label>Seed <input type="text" maxlength="24" spellcheck="false"></label> <span class="best" data-best></span>
     <button data-go>New island</button><button data-dice title="Random seed">🎲</button>
     <div class="hint">WASD / right-drag: move · wheel: zoom · Q/E: rotate<br>Build menu below: pick a tool, click a hex · R road · X demolish · Esc/right-click: off</div>`
   const input = bar.querySelector('input')!
@@ -14,4 +14,9 @@ export function createSeedBar(initial: string, onSeed: (seed: string) => void) {
   input.addEventListener('keydown', (e) => e.key === 'Enter' && go())
   document.body.append(bar)
   apply(initial)
+  return {
+    /** Shows another seed in the box (after a load) without making a new island. */
+    setSeed: (seed: string) => (input.value = seed),
+    setBest: (n: number) => (bar.querySelector('[data-best]')!.textContent = n ? `Best ${n}` : ''),
+  }
 }
