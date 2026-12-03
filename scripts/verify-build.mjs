@@ -61,12 +61,17 @@ const chain = await page.evaluate(() => {
 console.log('chain setup:', chain)
 if (chain !== 'ok') problems.push('chain setup failed: ' + chain)
 await page.click('#hud .speed button:nth-child(4)') // x3
+await page.evaluate(() => window.scene.refreshRoads())
+await page.mouse.move(500, 328)
+await page.mouse.wheel(0, -950) // zoom in on the HQ for the close-up screenshot
 let stock
-for (let i = 0; i < 60; i++) {
-  await page.waitForTimeout(1000)
+for (let i = 0, shot = false; i < 60; i++) {
+  await page.waitForTimeout(i < 3 ? 250 : 1000)
+  if (!shot && (shot = await page.evaluate(() => window.world.carriers.some((c) => c.carrying)))) await page.screenshot({ path: 'dist-chain-early.png' }) // a carrier with an item
   stock = await page.evaluate(() => ({ ...window.world.stock, hud: document.getElementById('hud').textContent }))
   if (stock.plank > 26) break // 30 - 2 (woodcutter) - 2 (sawmill) = 26 until the sawmill delivers
 }
+await page.screenshot({ path: 'dist-chain.png' })
 console.log('stock after chain:', JSON.stringify(stock))
 if (!(stock.plank > 26)) problems.push('no planks reached the HQ: ' + JSON.stringify(stock))
 await browser.close()
