@@ -65,6 +65,8 @@ export function generateMap(seed: string): GameMap {
   const hq = { q: 0, r: 0 }
   tiles.set(hexKey(hq), { terrain: 'meadow', hill: false })
   guaranteeFairStart(tiles, hq, rng)
+  // The first road must start next to the HQ, so the ring around it is always meadow.
+  for (const n of neighbours(hq)) if (tiles.get(hexKey(n))?.terrain !== 'water') tiles.set(hexKey(n), { terrain: 'meadow', hill: false })
   return { seed, radius: MAP_RADIUS, tiles, hq }
 }
 

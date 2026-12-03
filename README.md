@@ -1,7 +1,7 @@
 # Cozy Hexlers
 
 A cozy, comic, real-time economy strategy on a small hex island (browser, single player). Assets by Kenney (kenney.nl),
-CC0. The full brief is in `docs/INIT_INSTRUCTION.md`; the current state is iteration 0 (scaffold and a test scene).
+CC0. The full brief is in `docs/INIT_INSTRUCTION.md`; the step-by-step plan and current state are in `docs/PLAN.md`.
 
 ## Use
 
@@ -12,6 +12,12 @@ Run `make` to list the commands. The usual ones:
 - `make build` writes `dist/index.html`, a single file you can open by double-clicking it (no server, no internet).
 - `make verify` opens that file over `file://` in headless Chrome and fails on console errors.
 - `make test` runs the unit tests, `make lint` type-checks.
+
+## Playing
+
+Type a seed to get a different island. WASD or right-drag moves, the wheel zooms, Q/E rotate. Press `R` for the road
+tool: click a free meadow hex next to the headquarters (or another road) to build a road, click a road to remove it.
+Right-click or `Esc` puts the tool away.
 
 ## Assets
 
