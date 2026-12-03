@@ -1,20 +1,56 @@
-import { BUILDINGS, CARRIER_SPEED, START_CARRIERS, TERRITORY_RADIUS, type BuildingType } from '../content/balance'
+import {
+  BUILD_TIME, BUILDINGS, CARRIER_EVERY, CARRIER_SPEED, FOREST_TREES, MAX_CARRIERS, OUTBOX_MAX, START_CARRIERS,
+  START_STOCK, TERRITORY_RADIUS, type BuildingType, type Item,
+} from '../content/balance'
 import { hexDistance, hexesInRadius, type Hex } from './hex'
 import { hexKey, neighbours, type GameMap } from './mapgen'
 
-/** A carrier walks `path` hex by hex; `t` (0..1) is the progress from `at` to `path[0]`. */
-export interface Carrier {
-  id: number
+type Items = Partial<Record<Item, number>>
+
+/** Something that walks: `path` hex by hex, `t` (0..1) is the progress from `at` to `path[0]`. */
+interface Walker {
   at: Hex
   path: Hex[]
   t: number
 }
 
-/** `entrance` indexes `neighbours(hex)`: the adjacent hex where a road can connect. */
+/** Move `item` from `from` (the HQ or a building's outbox) to `to` (the HQ or a building's inbox). */
+export interface Job {
+  item: Item
+  from: Hex
+  to: Hex
+  picked: boolean
+}
+
+export interface Carrier extends Walker {
+  id: number
+  job: Job | null
+  /** The item in the carrier's hands (the same as `job.item` once picked up). */
+  carrying: Item | null
+}
+
+/** A production building's worker. Walks from the HQ; once inside, the building may work. */
+export interface Worker extends Walker {
+  building: string
+}
+
+/** site: waiting for materials; building: under construction; idle: no worker or nothing to do; working; blocked: missing input or full outbox. */
+export type BuildState = 'site' | 'building' | 'idle' | 'working' | 'blocked'
+
+/** `entrance` indexes `neighbours(hex)`: the hex where a road connects; -1 if no neighbour can serve. */
 export interface Building {
   type: BuildingType
   hex: Hex
   entrance: number
+  state: BuildState
+  /** Items that arrived. `incoming` are promised by jobs that are on their way. */
+  inbox: Items
+  incoming: Items
+  /** Finished items waiting for a carrier; `claimed` ones already have a job. */
+  outbox: { item: Item; claimed: boolean }[]
+  /** Seconds left of the construction or of the current work cycle. */
+  timer: number
+  worker: boolean
 }
 
 /** The live game state. Pure: no Three.js, no DOM. */
@@ -22,12 +58,32 @@ export class World {
   roads = new Set<string>()
   buildings = new Map<string, Building>()
   carriers: Carrier[]
+  workers: Worker[] = []
+  stock: Record<Item, number> = { ...START_STOCK }
+  /** Trees left per forest hex; a hex at 0 becomes meadow and is appended to `cleared` (the renderer reads it). */
+  trees = new Map<string, number>()
+  cleared: Hex[] = []
+  /** Jobs that wait for a free carrier, oldest first. */
+  queue: Job[] = []
+  time = 0
+  private reach: Set<string> | null = null
 
   constructor(public map: GameMap) {
-    this.carriers = Array.from({ length: START_CARRIERS }, (_, id) => ({ id, at: map.hq, path: [], t: 0 }))
+    this.carriers = Array.from({ length: START_CARRIERS }, (_, id) => this.newCarrier(id))
+    for (const [k, t] of map.tiles) if (t.terrain === 'forest') this.trees.set(k, FOREST_TREES)
+  }
+
+  private newCarrier(id: number): Carrier {
+    return { id, at: this.map.hq, path: [], t: 0, job: null, carrying: null }
+  }
+
+  get busyCarriers() {
+    return this.carriers.filter((c) => c.job).length
   }
 
   private isHq = (h: Hex) => hexKey(h) === hexKey(this.map.hq)
+  /** A hex carriers can stand on: a road or the HQ. */
+  private linked = (h: Hex) => this.isHq(h) || this.roads.has(hexKey(h))
 
   /** Roads go on meadow inside the territory and must touch the headquarters or another road. */
   canBuildRoad(h: Hex): boolean {
@@ -38,16 +94,27 @@ export class World {
       !this.roads.has(key) &&
       !this.buildings.has(key) &&
       hexDistance(h, this.map.hq) <= TERRITORY_RADIUS &&
-      neighbours(h).some((n) => this.isHq(n) || this.roads.has(hexKey(n)))
+      neighbours(h).some(this.linked)
     )
   }
 
-  /** Direction of the entrance: an adjacent road or the HQ if there is one, else any free meadow neighbour; -1 if none. */
-  private entranceFor(h: Hex): number {
+  /**
+   * Entrance rule: the first neighbour that is a road or the HQ (the building is connected), keeping the current one
+   * while it still is. Else the current or first free meadow neighbour, where a road can still be laid; else -1.
+   */
+  private entranceFor(h: Hex, current = -1): number {
     const ns = neighbours(h)
     const free = (n: Hex) => this.map.tiles.get(hexKey(n))?.terrain === 'meadow' && !this.buildings.has(hexKey(n)) && !this.isHq(n)
-    const linked = ns.findIndex((n) => this.isHq(n) || this.roads.has(hexKey(n)))
-    return linked >= 0 ? linked : ns.findIndex(free)
+    if (current >= 0 && this.linked(ns[current])) return current
+    const linked = ns.findIndex(this.linked)
+    if (linked >= 0) return linked
+    return current >= 0 && free(ns[current]) ? current : ns.findIndex(free)
+  }
+
+  /** Roads or buildings changed: entrances may point at a hex that is now taken, or a road may now be next door. */
+  private reaim() {
+    for (const b of this.buildings.values()) b.entrance = this.entranceFor(b.hex, b.entrance)
+    this.reach = null
   }
 
   canPlace(type: BuildingType, h: Hex): boolean {
@@ -64,62 +131,287 @@ export class World {
     )
   }
 
-  /** Instant for now (no cost is taken: there is no stock until iteration 4). */
+  /** Places a construction site; carriers bring its materials from the stock. */
   place(type: BuildingType, h: Hex): boolean {
     if (!this.canPlace(type, h)) return false
-    this.buildings.set(hexKey(h), { type, hex: h, entrance: this.entranceFor(h) })
+    this.buildings.set(hexKey(h), {
+      type, hex: h, entrance: this.entranceFor(h), state: 'site', inbox: {}, incoming: {}, outbox: [], timer: 0, worker: false,
+    })
+    this.reaim()
     return true
   }
 
+  /** Removes a building; half of the cost comes back (rounded down). Jobs that involve it are cancelled. */
   demolish(h: Hex): boolean {
-    return this.buildings.delete(hexKey(h))
+    const key = hexKey(h)
+    const b = this.buildings.get(key)
+    if (!b) return false
+    const involves = (j: Job) => hexKey(j.to) === key || (hexKey(j.from) === key && !j.picked)
+    for (const c of this.carriers) if (c.job && involves(c.job)) this.abort(c)
+    for (const j of this.queue.filter(involves)) this.cancel(j)
+    this.queue = this.queue.filter((j) => !involves(j))
+    const cost = BUILDINGS[b.type].cost
+    for (const [item, n] of Object.entries(cost) as [Item, number][]) {
+      this.stock[item] += Math.floor((b.state === 'site' ? b.inbox[item] ?? 0 : n) / 2)
+    }
+    if (b.state !== 'site' && b.state !== 'building') for (const [item, n] of Object.entries(b.inbox) as [Item, number][]) this.stock[item] += n
+    for (const o of b.outbox) if (!o.claimed) this.stock[o.item]++
+    this.workers = this.workers.filter((w) => w.building !== key)
+    this.buildings.delete(key)
+    this.reaim()
+    return true
   }
 
-  /** Builds a road on a free hex (a carrier inspects it), or removes the road that is there. */
+  /** Builds a road on a free hex, or removes the road that is there. */
   toggleRoad(h: Hex): 'built' | 'removed' | null {
     const key = hexKey(h)
-    if (this.roads.delete(key)) return 'removed'
+    if (this.roads.delete(key)) return this.reaim(), 'removed'
     if (!this.canBuildRoad(h)) return null
     this.roads.add(key)
-    this.sendCarrier(h)
+    this.reaim()
     return 'built'
   }
 
-  /** Shortest walk from the headquarters to `goal` over roads (breadth-first), start excluded; null if unreachable. */
-  findPath(goal: Hex): Hex[] | null {
-    const from = new Map<string, Hex | null>([[hexKey(this.map.hq), null]])
-    const queue = [this.map.hq]
+  // ---- routing -------------------------------------------------------------------------------------------------
+
+  /** The hex a carrier uses to enter `b`: its entrance, if that is a road or the HQ. */
+  private door(b: Building): Hex | null {
+    const n = b.entrance >= 0 ? neighbours(b.hex)[b.entrance] : null
+    return n && this.linked(n) ? n : null
+  }
+  /** The road-network hex that stands for `h`: itself, or the door if `h` is a building. */
+  private node(h: Hex): Hex | null {
+    const b = this.buildings.get(hexKey(h))
+    return b ? this.door(b) : h
+  }
+
+  /** Breadth-first walk over roads and the HQ: distance and predecessor of every hex reachable from `start`. */
+  private bfs(start: Hex) {
+    const dist = new Map<string, number>([[hexKey(start), 0]])
+    const prev = new Map<string, Hex>()
+    const queue = [start]
     for (let i = 0; i < queue.length; i++) {
       const cur = queue[i]
-      if (hexKey(cur) === hexKey(goal)) {
-        const path: Hex[] = []
-        for (let h: Hex | null = cur; h && !this.isHq(h); h = from.get(hexKey(h)) ?? null) path.unshift(h)
-        return path
-      }
       for (const n of neighbours(cur)) {
         const k = hexKey(n)
-        if (this.roads.has(k) && !from.has(k)) from.set(k, cur), queue.push(n)
+        if (this.linked(n) && !dist.has(k)) dist.set(k, dist.get(hexKey(cur))! + 1), prev.set(k, cur), queue.push(n)
       }
     }
+    return { dist, prev }
+  }
+
+  private reachable(): Set<string> {
+    return (this.reach ??= new Set(this.bfs(this.map.hq).dist.keys()))
+  }
+
+  private connected(b: Building): boolean {
+    const d = this.door(b)
+    return !!d && this.reachable().has(hexKey(d))
+  }
+
+  /** Steps from `from` to `to` over roads (start excluded); either end may be a building, entered through its door. */
+  route(from: Hex, to: Hex): Hex[] | null {
+    const s = this.node(from), e = this.node(to)
+    if (!s || !e) return null
+    const { dist, prev } = this.bfs(s)
+    if (!dist.has(hexKey(e))) return null
+    const path: Hex[] = []
+    for (let h = e; hexKey(h) !== hexKey(s); h = prev.get(hexKey(h))!) path.unshift(h)
+    if (this.buildings.has(hexKey(from))) path.unshift(s)
+    if (this.buildings.has(hexKey(to))) path.push(to)
+    return path
+  }
+
+  // ---- jobs ------------------------------------------------------------------------------------------------------
+
+  /** What `b` still wants: construction materials for a site, else a small buffer of its inputs. */
+  private demand(b: Building): Items {
+    const want: Items = {}
+    if (b.state === 'site') Object.assign(want, BUILDINGS[b.type].cost)
+    else if (b.state !== 'building') for (const [i, n] of Object.entries(BUILDINGS[b.type].work?.in ?? {})) want[i as Item] = n * 2
+    for (const i of Object.keys(want) as Item[]) want[i]! -= (b.inbox[i] ?? 0) + (b.incoming[i] ?? 0)
+    return want
+  }
+
+  private createJob(item: Item, from: Hex, to: Hex) {
+    this.queue.push({ item, from, to, picked: false })
+    const t = this.buildings.get(hexKey(to))
+    if (t) t.incoming[item] = (t.incoming[item] ?? 0) + 1
+  }
+
+  /** Releases what a job had reserved: the claimed item or stock at the source, the promise at the target. */
+  private cancel(j: Job) {
+    const t = this.buildings.get(hexKey(j.to))
+    if (t) t.incoming[j.item]!--
+    const s = this.buildings.get(hexKey(j.from))
+    if (!s) this.stock[j.item]++ // from the HQ, or the source building is gone
+    else if (j.picked) s.outbox.push({ item: j.item, claimed: false })
+    else s.outbox.find((o) => o.item === j.item && o.claimed)!.claimed = false
+  }
+
+  /** Drops a carrier's job and sends the carrier home. */
+  private abort(c: Carrier) {
+    this.cancel(c.job!)
+    c.job = null
+    c.carrying = null
+    c.t = 0
+    const home = this.route(c.at, this.map.hq)
+    c.path = home ?? []
+    if (!home) c.at = this.map.hq
+  }
+
+  /** Pairs waiting outbox items with the nearest building that needs them (else the HQ), and stock with sites. */
+  private makeJobs() {
+    const hq = this.map.hq
+    for (const b of this.buildings.values()) {
+      if (!this.connected(b)) continue
+      for (const o of b.outbox) {
+        if (o.claimed) continue
+        const { dist } = this.bfs(this.door(b)!)
+        let best: Building | null = null, bestD = Infinity
+        for (const t of this.buildings.values()) {
+          const d = this.door(t)
+          const away = d ? dist.get(hexKey(d)) : undefined
+          if (t !== b && away !== undefined && away < bestD && (this.demand(t)[o.item] ?? 0) > 0) best = t, bestD = away
+        }
+        o.claimed = true
+        this.createJob(o.item, b.hex, best ? best.hex : hq)
+      }
+    }
+    for (const b of this.buildings.values()) {
+      if (!this.connected(b)) continue
+      for (const [item, n] of Object.entries(this.demand(b)) as [Item, number][]) {
+        for (let i = 0; i < n && this.stock[item] > 0; i++) this.stock[item]--, this.createJob(item, hq, b.hex)
+      }
+    }
+  }
+
+  /** Gives each waiting job to the idle carrier that is closest to its source. */
+  private assign() {
+    const reach = this.reachable()
+    for (const job of [...this.queue]) {
+      const s = this.node(job.from), e = this.node(job.to)
+      if (!s || !e || !reach.has(hexKey(s)) || !reach.has(hexKey(e))) { // the road was removed: give the job up
+        this.queue.splice(this.queue.indexOf(job), 1)
+        this.cancel(job)
+        continue
+      }
+      const { dist } = this.bfs(s)
+      let best: Carrier | null = null, bestD = Infinity
+      for (const c of this.carriers) {
+        const d = c.job || c.path.length ? undefined : dist.get(hexKey(c.at))
+        if (d !== undefined && d < bestD) best = c, bestD = d
+      }
+      if (!best) continue
+      this.queue.splice(this.queue.indexOf(job), 1)
+      best.job = job
+      best.path = this.route(best.at, job.from)!
+      this.arrive(best)
+    }
+  }
+
+  /** A carrier with a job has no path left: pick the item up, or deliver it. */
+  private arrive(c: Carrier) {
+    while (c.job && !c.path.length) {
+      const j = c.job
+      if (!j.picked) {
+        const src = this.buildings.get(hexKey(j.from))
+        if (src) src.outbox.splice(src.outbox.findIndex((o) => o.item === j.item && o.claimed), 1)
+        j.picked = true
+        c.carrying = j.item
+        const p = this.route(c.at, j.to)
+        if (!p) return this.abort(c)
+        c.path = p
+      } else {
+        const t = this.buildings.get(hexKey(j.to))
+        if (t) t.inbox[j.item] = (t.inbox[j.item] ?? 0) + 1, t.incoming[j.item]!--
+        else this.stock[j.item]++
+        c.job = null
+        c.carrying = null
+        const d = t && this.door(t)
+        if (t && d) c.path = [d] // step back out of the building
+        else if (t) c.at = this.map.hq
+      }
+    }
+  }
+
+  // ---- buildings -------------------------------------------------------------------------------------------------
+
+  private pickTree(b: Building): string | null {
+    const radius = BUILDINGS[b.type].near!.radius
+    for (const h of hexesInRadius(b.hex, radius)) if ((this.trees.get(hexKey(h)) ?? 0) > 0) return hexKey(h)
     return null
   }
 
-  // shortcut: the carrier just walks out and back; real deliveries replace this in iteration 4
-  private sendCarrier(goal: Hex) {
-    const out = this.findPath(goal)
-    const c = this.carriers.find((c) => c.path.length === 0 && this.isHq(c.at))
-    if (out && c) c.path = [...out, ...out.slice(0, -1).reverse(), this.map.hq]
+  /** Starts a work cycle if the inputs, the outbox space and (for a woodcutter) a tree are there. */
+  private startWork(b: Building): boolean {
+    const w = BUILDINGS[b.type].work!
+    const ins = Object.entries(w.in ?? {}) as [Item, number][]
+    const tree = w.tree ? this.pickTree(b) : null
+    if (b.outbox.length >= OUTBOX_MAX || ins.some(([i, n]) => (b.inbox[i] ?? 0) < n) || (w.tree && !tree)) return false
+    for (const [i, n] of ins) b.inbox[i]! -= n
+    if (tree) {
+      const left = this.trees.get(tree)! - 1
+      this.trees.set(tree, left)
+      if (left === 0) {
+        const [q, r] = tree.split(',').map(Number)
+        this.map.tiles.get(tree)!.terrain = 'meadow'
+        this.cleared.push({ q, r })
+      }
+    }
+    b.timer = w.secs
+    return true
+  }
+
+  private updateBuilding(b: Building, dt: number) {
+    const cost = BUILDINGS[b.type].cost
+    if (b.state === 'site') {
+      if ((Object.entries(cost) as [Item, number][]).every(([i, n]) => (b.inbox[i] ?? 0) >= n)) b.state = 'building', b.timer = BUILD_TIME
+      return
+    }
+    if (b.state === 'building') {
+      b.timer -= dt
+      if (b.timer <= 0) b.state = 'idle', b.inbox = {}
+      return
+    }
+    const work = BUILDINGS[b.type].work
+    if (!work) return
+    if (!b.worker) {
+      const key = hexKey(b.hex)
+      const path = !this.workers.some((w) => w.building === key) && this.route(this.map.hq, b.hex)
+      if (path) this.workers.push({ building: key, at: this.map.hq, path, t: 0 })
+      return
+    }
+    if (b.state === 'working') {
+      b.timer -= dt
+      if (b.timer > 0) return
+      b.outbox.push({ item: work.out, claimed: false })
+    }
+    b.state = this.startWork(b) ? 'working' : 'blocked'
+  }
+
+  private move(e: Walker, dt: number): boolean {
+    if (!e.path.length) return false
+    e.t += dt * CARRIER_SPEED
+    while (e.t >= 1 && e.path.length) {
+      e.t -= 1
+      e.at = e.path.shift()!
+    }
+    if (!e.path.length) e.t = 0
+    return !e.path.length
   }
 
   tick(dt: number) {
-    for (const c of this.carriers) {
-      if (!c.path.length) continue
-      c.t += dt * CARRIER_SPEED
-      while (c.t >= 1 && c.path.length) {
-        c.t -= 1
-        c.at = c.path.shift()!
-      }
-      if (!c.path.length) c.t = 0
+    this.time += dt
+    if (this.carriers.length < MAX_CARRIERS && this.time >= (this.carriers.length - START_CARRIERS + 1) * CARRIER_EVERY) {
+      this.carriers.push(this.newCarrier(this.carriers.length))
+    }
+    for (const b of this.buildings.values()) this.updateBuilding(b, dt)
+    this.makeJobs()
+    this.assign()
+    for (const c of this.carriers) if (this.move(c, dt)) this.arrive(c)
+    for (const w of this.workers) {
+      if (this.move(w, dt)) this.buildings.get(w.building)!.worker = true
     }
   }
 }
