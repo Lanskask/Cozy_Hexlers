@@ -58,6 +58,7 @@ export function startScene(canvas: HTMLCanvasElement) {
   let view: THREE.Group | null = null
   let world: World | null = null
   const roadView = new THREE.Group()
+  const buildingView = new THREE.Group()
   const carrierView = new Map<number, { obj: THREE.Group; mixers: THREE.AnimationMixer[] }>()
   let acc = 0
   const timer = new THREE.Timer()
@@ -128,9 +129,10 @@ export function startScene(canvas: HTMLCanvasElement) {
       const hq = spawn('building.hq')
       const { x, z } = hexToWorld(w.map.hq)
       hq.position.set(x, 0.01, z)
-      view.add(hq, territoryBorder(w.map.hq), roadView)
+      view.add(hq, territoryBorder(w.map.hq), roadView, buildingView)
       scene.add(view)
       this.refreshRoads()
+      this.refreshBuildings()
     },
     /** Redraws the road tiles after the road set changed. */
     refreshRoads() {
@@ -141,6 +143,17 @@ export function startScene(canvas: HTMLCanvasElement) {
         const { x, z } = hexToWorld({ q, r })
         t.position.set(x, 0.11, z) // the dirt tile is 0.1 lower than grass, so lift it to the grass top
         roadView.add(t)
+      }
+    },
+    /** Redraws the buildings, each turned to face its entrance. */
+    refreshBuildings() {
+      buildingView.clear()
+      for (const b of world?.buildings.values() ?? []) {
+        const m = spawn(`building.${b.type}`)
+        const a = hexToWorld(b.hex), e = hexToWorld(neighbours(b.hex)[b.entrance])
+        m.position.set(a.x, 0.01, a.z)
+        m.rotation.y = Math.atan2(e.x - a.x, e.z - a.z)
+        buildingView.add(m)
       }
     },
     on(h: Partial<typeof handlers>) {

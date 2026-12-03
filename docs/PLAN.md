@@ -6,18 +6,18 @@ iteration is committed.
 
 ## Status
 
-| #   | Iteration                                      | Status                                             |
-| --- | ---------------------------------------------- | -------------------------------------------------- |
-| 0   | Scaffold, assets, catalog, single-file build   | Done                                               |
-| 1   | Seeded island, terrain, camera, seed bar       | Done                                               |
-| 2   | Headquarters, territory, place and demolish    | Partly: HQ and border exist; buildings still to do |
-| 3   | Road tool and carriers walking on roads        | Done (carriers only inspect new roads for now)     |
-| 4   | First chain: woodcutter, sawmill, construction | Next                                               |
-| 5   | Quarry, mill with fields, bakery, bread        | Planned                                            |
-| 6   | Watchtower and territory growth                | Planned                                            |
-| 7   | Scoring, goals, end screen, sandbox            | Planned                                            |
-| 8   | Comedy and polish                              | Planned                                            |
-| 9   | Saves                                          | Planned                                            |
+| #   | Iteration                                      | Status                                         |
+| --- | ---------------------------------------------- | ---------------------------------------------- |
+| 0   | Scaffold, assets, catalog, single-file build   | Done                                           |
+| 1   | Seeded island, terrain, camera, seed bar       | Done                                           |
+| 2   | Headquarters, territory, place and demolish    | Done                                           |
+| 3   | Road tool and carriers walking on roads        | Done (carriers only inspect new roads for now) |
+| 4   | First chain: woodcutter, sawmill, construction | Next                                           |
+| 5   | Quarry, mill with fields, bakery, bread        | Planned                                        |
+| 6   | Watchtower and territory growth                | Planned                                        |
+| 7   | Scoring, goals, end screen, sandbox            | Planned                                        |
+| 8   | Comedy and polish                              | Planned                                        |
+| 9   | Saves                                          | Planned                                        |
 
 ## Architecture rules (all iterations)
 
@@ -48,7 +48,7 @@ build with `vite-plugin-singlefile`, checked by `scripts/verify-build.mjs`.
 Done so far (pulled forward because roads need them): the HQ model at hex (0,0) and the gold territory border for radius
 3 (`TERRITORY_RADIUS`).
 
-Still to do:
+Done (all of the below):
 
 - `src/sim/world.ts`: add `buildings: Map<hexKey, Building>` with `{ type, hex, entrance }`. `canPlace(type, hex)`
   checks meadow, inside the territory, hex free of roads and buildings, and the "needs nearby" rule (forest or rocks
