@@ -60,4 +60,23 @@ describe('buildings', () => {
     expect(w.demolish(h)).toBe(false)
     expect(w.canPlace('sawmill', h)).toBe(true)
   })
+  it('uses the exact radii: territory edge 3 is in, 4 is out; forest at distance 2 counts, 3 does not', () => {
+    const w = new World(map())
+    expect(w.canPlace('sawmill', { q: 3, r: 0 })).toBe(true)
+    expect(w.canPlace('sawmill', { q: 4, r: -1 })).toBe(false)
+    expect(w.canPlace('woodcutter', { q: 0, r: 0 })).toBe(false) // HQ hex, forest at distance 2
+    expect(w.canPlace('woodcutter', { q: 0, r: 1 })).toBe(true) // forest (-2,0) is 2 away
+    expect(w.canPlace('woodcutter', { q: 1, r: 0 })).toBe(false) // forest is 3 away
+  })
+  it('points the entrance at an adjacent road, and rebuilds after demolish even once the road is gone', () => {
+    const w = new World(map())
+    w.toggleRoad({ q: 1, r: 0 })
+    const h = { q: 2, r: -1 }
+    w.place('sawmill', h)
+    expect(hexKey(neighbours(h)[w.buildings.get(hexKey(h))!.entrance])).toBe('1,0')
+    w.toggleRoad({ q: 1, r: 0 }) // remove the road under the entrance: the building stays
+    expect(w.buildings.has(hexKey(h))).toBe(true)
+    w.demolish(h)
+    expect(w.place('sawmill', h)).toBe(true)
+  })
 })
