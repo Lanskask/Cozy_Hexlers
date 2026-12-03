@@ -149,7 +149,8 @@ export class World {
 
   /** Where a mill at `h` can plant: free meadow neighbours, except its entrance (a road may still be laid there). */
   private fieldSpots(h: Hex, entrance = this.entranceFor(h)): Hex[] {
-    return neighbours(h).filter((n, i) => i !== entrance && this.freeMeadow(n))
+    const doors = new Set([...this.buildings.values()].map((b) => b.entrance >= 0 && hexKey(neighbours(b.hex)[b.entrance])))
+    return neighbours(h).filter((n, i) => i !== entrance && this.freeMeadow(n) && !doors.has(hexKey(n))) // keep other buildings' entrances free
   }
 
   /** Places a construction site; carriers bring its materials from the stock. */

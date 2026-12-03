@@ -130,6 +130,16 @@ describe('stone and bread', () => {
     expect(w.canBuildRoad({ q: 1, r: 1 })).toBe(false)
     expect(w.canPlace('sawmill', { q: 1, r: 1 })).toBe(false)
   })
+  it('a mill never plants on the only entrance of another building', () => {
+    const m = map()
+    for (const k of ['2,1', '1,2', '2,0', '0,2']) m.tiles.get(k)!.terrain = 'water'
+    const w = new World(m)
+    w.place('bakery', { q: 1, r: 1 })
+    w.place('mill', MILL)
+    run(w, 200)
+    expect(w.buildings.get('1,1')!.entrance).toBeGreaterThanOrEqual(0)
+    expect(w.fields.has('1,0')).toBe(false)
+  })
   it('more free meadow around the mill means more fields', () => {
     const w = new World(map())
     w.place('mill', MILL)
