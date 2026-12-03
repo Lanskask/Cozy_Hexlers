@@ -5,6 +5,7 @@ Uses the installed Google Chrome (channel='chrome'), so no browser download is n
 import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
+from pathlib import Path
 from typing import Any
 
 from playwright.sync_api import Page, sync_playwright
@@ -13,15 +14,21 @@ from .project import DIST_HTML, ROOT
 
 
 @contextmanager
-def open_game(wait_ms: int = 3000, width: int = 1000, height: int = 700, url: str | None = None) -> Iterator[tuple[Page, list[str]]]:
+def open_game(wait_ms: int = 3000, width: int = 1000, height: int = 700, url: str | None = None, profile: Path | None = None) -> Iterator[tuple[Page, list[str]]]:
     """Yield (page, problems). `problems` collects console errors/warnings and uncaught page errors.
-    `url` replaces dist/index.html (used by the tests to open a throwaway page)."""
+    `url` replaces dist/index.html (used by the tests to open a throwaway page).
+    `profile` is a directory for a persistent browser profile: localStorage then survives between two open_game calls
+    with the same directory (without it every call starts from a clean browser)."""
     if not url and not DIST_HTML.exists():
         sys.exit(f"{DIST_HTML} missing: run `make build` first")
     with sync_playwright() as p:
-        browser = p.chromium.launch(channel="chrome")
+        viewport = {"width": width, "height": height}
+        if profile:
+            browser = p.chromium.launch_persistent_context(str(profile), channel="chrome", viewport=viewport)
+        else:
+            browser = p.chromium.launch(channel="chrome")
         try:
-            page = browser.new_page(viewport={"width": width, "height": height})
+            page = browser.new_page(**({} if profile else {"viewport": viewport}))
             problems: list[str] = []
             page.on("console", lambda m: m.type in ("error", "warning") and problems.append(f"{m.type}: {m.text}"))
             page.on("pageerror", lambda e: problems.append(f"pageerror: {e}"))
