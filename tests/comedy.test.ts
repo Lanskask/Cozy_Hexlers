@@ -99,6 +99,16 @@ describe('speech bubbles', () => {
   })
 })
 
+describe('demolish', () => {
+  it('takes the building bubble with it (no bubble over an empty hex)', () => {
+    const w = chain()
+    const key = `b${hexKey(SAW)}`
+    w.bubbles.set(key, { text: 'hi', until: w.time + BARK_SECS })
+    w.demolish(SAW)
+    expect(w.bubbles.has(key)).toBe(false)
+  })
+})
+
 describe('comic moments', () => {
   it('an idle carrier standing on a road naps after NAP_AFTER seconds and wakes up for a job', () => {
     const w = new World(map())

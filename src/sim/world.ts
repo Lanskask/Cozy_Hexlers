@@ -265,6 +265,7 @@ export class World {
     this.workers = this.workers.filter((w) => w.building !== key)
     for (const [k, f] of this.fields) if (f.mill === key) this.fields.delete(k)
     this.buildings.delete(key)
+    this.bubbles.delete(`b${key}`)
     if (b.type === 'watchtower') this.territoryChanged()
     this.reaim()
     return true

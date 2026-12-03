@@ -14,7 +14,8 @@ export function createBubbles(anchor: Anchor, getWorld: () => World | undefined)
     const at = anchor(key)
     let el = els.get(id)
     if (!at) return el?.remove(), els.delete(id)
-    if (!el) layer.append((el = document.createElement('div'))), els.set(id, el), (el.className = cls), (el.textContent = text)
+    if (!el) layer.append((el = document.createElement('div'))), els.set(id, el), (el.className = cls)
+    if (el.textContent !== text) el.textContent = text // a bark can turn into "Zzz..."
     el.classList.toggle('fade', fading)
     el.style.transform = `translate(${at.x}px, ${at.y}px) translate(-50%, -100%)`
     return true
