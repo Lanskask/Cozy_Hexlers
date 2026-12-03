@@ -136,7 +136,7 @@ function build(raw: unknown): World {
       type: oneOf(b.type, Object.keys(BUILDINGS) as BuildingType[], 'building type'), hex: h, entrance: int(b.entrance, 'entrance', -1, 5),
       state: oneOf(b.state, STATES, 'building state'), inbox: items(b.inbox, 'inbox'), incoming: items(b.incoming, 'incoming'), outbox: out,
       timer: num(b.timer, 'timer', -1, 1000), worker: bool(b.worker, 'worker'), sow: num(b.sow, 'sow', -BIG), points: int(b.points, 'points'),
-      nextBark: num(b.nextBark, 'nextBark'), pose: b.pose === null ? null : oneOf(b.pose, ['fist'], 'pose'), poseUntil: num(b.poseUntil, 'poseUntil'),
+      nextBark: num(b.nextBark, 'nextBark'), pose: b.pose === null ? null : oneOf<'fist'>(b.pose, ['fist'], 'pose'), poseUntil: num(b.poseUntil, 'poseUntil'),
     }
     w.buildings.set(k, building)
     bkeys.add(k)
