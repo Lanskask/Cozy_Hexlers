@@ -48,6 +48,16 @@ grumbles; everybody jumps when a goal is reached. Left-click a building or hex w
 missing input, progress bar and points in the info panel. Keys `1`-`6` pick a building, `R` road, `X` demolish, `Esc`
 clears. The Credits button (bottom left) lists the Kenney kits. The texts are in `src/content/barks.ts`.
 
+## Saving
+
+Click `Save / Load` (bottom left). The game autosaves every 60 s and when the tab closes; next time you open the page
+the panel offers `Continue` for it. Three slots keep a timestamp, score and seed: `Save` overwrites a slot, `Load`
+replaces the running island with it (the loaded game continues exactly as if you had never left). `Export file`
+downloads the save as `cozy-hexlers-<seed>.json`, `Import file` reads one back; a damaged or foreign file is refused
+with a message and your game keeps running. If the browser blocks storage (it can on `file://`), the bar says so and
+Export / Import still work. The best score of each seed is shown next to the seed and on the end screen. Saves are
+version 1; files of another version are refused.
+
 ## Assets
 
 The Kenney zips live unpacked in `assets-raw/` (not committed). `src/assets/catalog.ts` maps game concepts to models;

@@ -121,11 +121,12 @@ Not built: the right-hand panel with the selected building's state (the top bar 
 - Comic moments: idle carrier naps, woodcutter shakes a fist, a jump when a goal is reached.
 - UI polish and a credits screen.
 
-## Iteration 9: saves
+## Iteration 9: saves (done)
 
 - `World` to JSON and back (the plain-data rule above). Autosave every 60 s, three manual slots in `localStorage`,
   Export and Import as a JSON file, best score per seed.
 - Tests: save then load gives an identical world; a corrupt file is rejected without losing the running game.
+- Done: `src/sim/save.ts` (pure), `src/sim/saveStore.ts` (slots, best score), `src/ui/savePanel.ts`; see `DECISIONS.md`.
 
 ## Risks to watch
 
