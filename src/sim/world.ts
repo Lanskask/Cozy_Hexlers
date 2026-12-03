@@ -289,6 +289,7 @@ export class World {
   /** Gives each waiting job to the idle carrier that is closest to its source. */
   private assign() {
     const reach = this.reachable()
+    for (const c of this.carriers) if (!c.job && !c.path.length && !reach.has(hexKey(c.at))) c.at = this.map.hq // stranded by a removed road
     for (const job of [...this.queue]) {
       const s = this.node(job.from), e = this.node(job.to)
       if (!s || !e || !reach.has(hexKey(s)) || !reach.has(hexKey(e))) { // the road was removed: give the job up

@@ -111,6 +111,16 @@ describe('the wood chain', () => {
 })
 
 describe('carriers', () => {
+  it('an idle carrier left off the road network (its road was removed) is sent home', () => {
+    const w = new World(map())
+    w.toggleRoad({ q: 1, r: 0 })
+    w.toggleRoad({ q: 2, r: -1 })
+    w.carriers[0].at = { q: 2, r: -1 }
+    w.toggleRoad({ q: 1, r: 0 })
+    w.toggleRoad({ q: 2, r: -1 })
+    w.tick(0.1)
+    expect(hexKey(w.carriers[0].at)).toBe('0,0')
+  })
   it('grow by 1 every 60 s up to 30', () => {
     const w = new World(map())
     run(w, 59)
