@@ -26,3 +26,14 @@ export const BUILDINGS: Record<BuildingType, { name: string; cost: Partial<Recor
   bakery: { name: 'Bakery', cost: { plank: 3, stone: 3 }, work: { in: { flour: 1 }, out: 'bread', secs: 8 } },
   watchtower: { name: 'Watchtower', cost: { plank: 2, stone: 4 } },
 }
+
+/** Scoring (first-pass numbers; we tune by playing). Adjacency points belong to a building and are recalculated live. */
+export const POINTS = {
+  perForest: 2, // woodcutter: per forest hex in range (counts hexes that were forest, so felling does not lower it)
+  perRock: 2, // quarry: per rock hex in range
+  perField: 3, // mill: per field it planted
+  bakeryNextToMill: 10, // bakery: per mill next to it
+  stars: [0, 800, 1200], // score needed for 1, 2 and 3 stars (finishing all goals is already 1 star)
+}
+/** Production points: per item delivered from a building (to a building or the HQ). */
+export const DELIVERY_POINTS: Record<Item, number> = { log: 1, plank: 2, stone: 2, grain: 1, flour: 2, bread: 5 }
