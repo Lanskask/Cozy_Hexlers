@@ -6,15 +6,17 @@ scripts through `make` (it sets `PYTHONPATH=scripts` so `stages/` can import `co
 
 ## Scripts
 
-| Script                             | What it does                                                                                     | How to run                            | Reusable across stages               |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------- | ------------------------------------ |
-| `verify_build.py`                  | Opens `dist/index.html` over `file://`, fails on console errors or missing world                 | `make verify` (first step)            | yes: nothing specific                |
-| `screenshot.py`                    | Screenshot of the built game (default `dist-screenshot.png`)                                     | `make screenshot`                     | yes: nothing specific                |
-| `copy_assets.py`                   | Copies models listed in `src/assets/catalog.ts` from `assets-raw/` via gltf-transform            | `make assets`                         | yes: driven by catalog               |
-| `inspect_glb.py`                   | Prints bounding box and animations of GLB files                                                  | `python scripts/inspect_glb.py f.glb` | yes: any model                       |
-| `stages/iteration_5_full_chain.py` | Builds roads and the full chain, asserts planks > 26 and bread > 0, takes 3 shots                | `make verify` (second step)           | no: iteration-5 numbers and UI names |
-| `stages/iteration_6_watchtower.py` | Builds a road and a watchtower on the territory edge, asserts the owned hex count grows, 2 shots | `make verify` (third step)            | no: iteration-6 numbers and HUD text |
-| `tests/test_common.py`             | Tests for `common/` (root path, `run`, `report`, a console error makes the run fail)             | `make scripts-test`                   | yes: tests the shared code           |
+| Script                             | What it does                                                                                         | How to run                            | Reusable across stages                 |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------- | -------------------------------------- |
+| `verify_build.py`                  | Opens `dist/index.html` over `file://`, fails on console errors or missing world                     | `make verify` (first step)            | yes: nothing specific                  |
+| `screenshot.py`                    | Screenshot of the built game (default `dist-screenshot.png`)                                         | `make screenshot`                     | yes: nothing specific                  |
+| `copy_assets.py`                   | Copies models listed in `src/assets/catalog.ts` from `assets-raw/` via gltf-transform                | `make assets`                         | yes: driven by catalog                 |
+| `inspect_glb.py`                   | Prints bounding box and animations of GLB files                                                      | `python scripts/inspect_glb.py f.glb` | yes: any model                         |
+| `stages/iteration_5_full_chain.py` | Builds roads and the full chain, asserts planks > 26 and bread > 0, takes 3 shots                    | `make verify` (second step)           | no: iteration-5 numbers and UI names   |
+| `stages/iteration_6_watchtower.py` | Builds a road and a watchtower on the territory edge, asserts the owned hex count grows, 2 shots     | `make verify` (third step)            | no: iteration-6 numbers and HUD text   |
+| `stages/iteration_7_scoring.py`    | Builds the chain, asserts score > 0 and goals moving, hover preview, end screen once, new seed reset | `make verify` (fourth step)           | no: iteration-7 HUD, goals, end screen |
+| `common/chain.py`                  | `BUILD_CHAIN_JS`: builds quarry, woodcutter, sawmill, mill and bakery with roads via `window.world`  | imported by stage scripts             | yes: nothing stage-specific            |
+| `tests/test_common.py`             | Tests for `common/` (root path, `run`, `report`, a console error makes the run fail)                 | `make scripts-test`                   | yes: tests the shared code             |
 
 For a new iteration copy `stages/iteration_5_full_chain.py` to `stages/iteration_N_*.py`, change the assertions, and
 point `make verify` at it.
