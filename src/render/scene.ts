@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { BUILD_TIME, TERRITORY_RADIUS, type Item } from '../content/balance'
+import { BUILD_TIME, FIELD_GROW_SECS, TERRITORY_RADIUS, type Item } from '../content/balance'
 import { hexToWorld, worldToHex, type Hex } from '../sim/hex'
 import { hexKey, neighbours } from '../sim/mapgen'
 import type { Building, Worker, World } from '../sim/world'
@@ -9,6 +9,10 @@ import { buildMapView, clearForest } from './mapView'
 import { spawn } from './models'
 
 const TOP = 0.2 // height of a flat tile's top surface
+/** Grain and flour both travel in a sack. */
+const ITEM_MODEL: Record<Item, ModelKey> = {
+  log: 'item.log', plank: 'item.plank', stone: 'item.stone', grain: 'item.sack', flour: 'item.sack', bread: 'item.bread',
+}
 const STEP = 0.1 // the simulation runs at 10 ticks per second, whatever the frame rate
 
 /** Sets up the renderer, lights and camera. `setWorld` swaps the island (and everything on it) that is shown. */
@@ -60,9 +64,11 @@ export function startScene(canvas: HTMLCanvasElement) {
   let world: World | null = null
   const roadView = new THREE.Group()
   const buildingView = new THREE.Group()
+  const fieldView = new THREE.Group()
   const carrierView = new Map<number, { obj: THREE.Group; mixers: THREE.AnimationMixer[]; item: Item | null; itemObj?: THREE.Group }>()
   const workerView = new Map<Worker, { obj: THREE.Group; mixers: THREE.AnimationMixer[] }>()
   const buildingObjs = new Map<string, { b: Building; obj: THREE.Group }>()
+  const fieldObjs = new Map<string, { obj: THREE.Group; crop: THREE.Object3D }>()
   let clearedSeen = 0
   let speed = 1 // 0 = paused
   let acc = 0
@@ -75,6 +81,7 @@ export function startScene(canvas: HTMLCanvasElement) {
       for (acc += dt * speed; acc >= STEP; acc -= STEP) world.tick(STEP)
       while (clearedSeen < world.cleared.length && view) clearForest(view, world.cleared[clearedSeen++])
       syncBuildings(world)
+      syncFields(world)
       syncWorkers(world, dt * speed)
       syncCarriers(world, dt * speed)
     }
@@ -105,7 +112,7 @@ export function startScene(canvas: HTMLCanvasElement) {
       if (v.item !== c.carrying) {
         if (v.itemObj) v.obj.remove(v.itemObj)
         v.item = c.carrying
-        v.itemObj = c.carrying ? spawn(`item.${c.carrying}` as ModelKey) : undefined
+        v.itemObj = c.carrying ? spawn(ITEM_MODEL[c.carrying]) : undefined
         if (v.itemObj) v.itemObj.position.y = 0.55, v.obj.add(v.itemObj)
       }
       if (c.path.length) place(v.obj, c.at, c.path[0], c.t)
@@ -154,6 +161,29 @@ export function startScene(canvas: HTMLCanvasElement) {
     }
   }
 
+  /** A field is a dirt tile with wheat that grows from small to full size between harvests. */
+  function syncFields(w: World) {
+    for (const [k, v] of fieldObjs) if (!w.fields.has(k)) fieldView.remove(v.obj), fieldObjs.delete(k)
+    for (const [k, f] of w.fields) {
+      let v = fieldObjs.get(k)
+      if (!v) {
+        const [q, r] = k.split(',').map(Number)
+        const { x, z } = hexToWorld({ q, r })
+        const obj = new THREE.Group()
+        obj.position.set(x, 0, z)
+        const dirt = spawn('tile.field')
+        dirt.position.y = 0.1 // the dirt tile is 0.1 lower than grass
+        const crop = spawn('field.wheat')
+        crop.position.y = TOP
+        obj.add(dirt, crop)
+        v = { obj, crop }
+        fieldObjs.set(k, v)
+        fieldView.add(obj)
+      }
+      v.crop.scale.setScalar(0.4 + 0.6 * (f.grown / FIELD_GROW_SECS))
+    }
+  }
+
   /** Thin gold bars along every edge of the territory that faces outwards. */
   function territoryBorder(hq: Hex): THREE.Group {
     const g = new THREE.Group()
@@ -186,13 +216,15 @@ export function startScene(canvas: HTMLCanvasElement) {
       workerView.clear()
       buildingObjs.clear()
       buildingView.clear()
+      fieldObjs.clear()
+      fieldView.clear()
       clearedSeen = 0
       radius = w.map.radius
       view = buildMapView(w.map)
       const hq = spawn('building.hq')
       const { x, z } = hexToWorld(w.map.hq)
       hq.position.set(x, 0.01, z)
-      view.add(hq, territoryBorder(w.map.hq), roadView, buildingView)
+      view.add(hq, territoryBorder(w.map.hq), roadView, fieldView, buildingView)
       scene.add(view)
       this.refreshRoads()
     },

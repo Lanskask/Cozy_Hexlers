@@ -24,8 +24,11 @@ Right-click or `Esc` puts the tool away.
 A new building is a construction site: carriers bring its planks and stone from the headquarters over your roads, then
 it builds for a few seconds. A building needs a road (or the headquarters) next to its entrance to get anything. Chain:
 woodcutter fells trees (5 per forest hex) and makes logs, the sawmill turns logs into planks, and whatever nobody needs
-goes to the headquarters. The top bar shows logs, planks, stone, busy/total carriers and the speed (pause, x1, x2, x3).
-You start with 8 carriers and get one more every minute, up to 30.
+goes to the headquarters. The quarry cuts stone from nearby rocks. The mill plants grain fields by itself on free meadow
+hexes next to it (more free meadow, more fields; a field blocks building and roads there), the grain goes to the
+headquarters and back as input, the mill grinds it to flour and the bakery bakes flour into bread, which ends up in the
+headquarters (nothing eats it yet). The top bar shows logs, planks, stone, grain, flour, bread, busy/total carriers and
+the speed (pause, x1, x2, x3). You start with 8 carriers and get one more every minute, up to 30.
 
 ## Assets
 

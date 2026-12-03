@@ -6,7 +6,7 @@ const SPEEDS = [['Pause', 0], ['x1', 1], ['x2', 2], ['x3', 3]] as const
 export function createHud(onSpeed: (s: number) => void) {
   const bar = document.createElement('div')
   bar.id = 'hud'
-  bar.innerHTML = `<span data-log></span><span data-plank></span><span data-stone></span><span data-carriers></span><span class="speed"></span>`
+  bar.innerHTML = `<span data-log></span><span data-plank></span><span data-stone></span><span data-grain></span><span data-flour></span><span data-bread></span><span data-carriers></span><span class="speed"></span>`
   const speed = bar.querySelector('.speed')!
   for (const [label, s] of SPEEDS) {
     const b = document.createElement('button')
@@ -25,6 +25,9 @@ export function createHud(onSpeed: (s: number) => void) {
       text('log', `Logs ${w.stock.log}`)
       text('plank', `Planks ${w.stock.plank}`)
       text('stone', `Stone ${w.stock.stone}`)
+      text('grain', `Grain ${w.stock.grain}`)
+      text('flour', `Flour ${w.stock.flour}`)
+      text('bread', `Bread ${w.stock.bread}`)
       text('carriers', `Carriers ${w.busyCarriers}/${w.carriers.length}`)
     },
   }

@@ -3,3 +3,5 @@ assets-raw/
 dist-screenshot.png
 dist/
 node_modules/
+dist-chain.png
+dist-chain-early.png

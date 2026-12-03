@@ -12,8 +12,8 @@ iteration is committed.
 | 1   | Seeded island, terrain, camera, seed bar       | Done                                           |
 | 2   | Headquarters, territory, place and demolish    | Done                                           |
 | 3   | Road tool and carriers walking on roads        | Done (carriers only inspect new roads for now) |
-| 4   | First chain: woodcutter, sawmill, construction | Next                                           |
-| 5   | Quarry, mill with fields, bakery, bread        | Planned                                        |
+| 4   | First chain: woodcutter, sawmill, construction | Done                                           |
+| 5   | Quarry, mill with fields, bakery, bread        | Done                                           |
 | 6   | Watchtower and territory growth                | Planned                                        |
 | 7   | Scoring, goals, end screen, sandbox            | Planned                                        |
 | 8   | Comedy and polish                              | Planned                                        |
@@ -88,7 +88,7 @@ Not built: the right-hand panel with the selected building's state (the top bar 
 - Tests: pathing job pairing, a site gets built after its items arrive, a woodcutter depletes trees, a closed chain
   (woodcutter, sawmill, HQ) delivers planks.
 
-## Iteration 5: stone and bread
+## Iteration 5: stone and bread (done)
 
 - Quarry (rocks within radius 2, no input), mill, bakery (data entries in `balance.ts` plus the generic production code
   from iteration 4; avoid special cases).
