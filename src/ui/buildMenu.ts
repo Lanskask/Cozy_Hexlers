@@ -14,9 +14,9 @@ export function createBuildMenu(onTool: (t: Tool) => void) {
     bar.append(b)
   }
   btn('road', 'Road <small>(R)</small>', { kind: 'road' })
-  for (const [type, d] of Object.entries(BUILDINGS)) {
+  for (const [n, [type, d]] of Object.entries(BUILDINGS).entries()) {
     const cost = Object.entries(d.cost).map(([i, n]) => `${n} ${i}`).join(', ')
-    btn(type, `${d.name}<small>${cost}</small>`, { kind: 'build', type: type as BuildingType })
+    btn(type, `${d.name} <small>(${n + 1})</small><small>${cost}</small>`, { kind: 'build', type: type as BuildingType })
   }
   btn('demolish', 'Demolish <small>(X)</small>', { kind: 'demolish' })
   /** Highlights the button of `t` and reports it; also called by keyboard shortcuts. */

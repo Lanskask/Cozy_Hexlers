@@ -16,7 +16,7 @@ iteration is committed.
 | 5   | Quarry, mill with fields, bakery, bread        | Done                                           |
 | 6   | Watchtower and territory growth                | Done                                           |
 | 7   | Scoring, goals, end screen, sandbox            | Done                                           |
-| 8   | Comedy and polish                              | Planned                                        |
+| 8   | Comedy and polish                              | Done                                           |
 | 9   | Saves                                          | Planned                                        |
 
 ## Architecture rules (all iterations)
@@ -114,7 +114,7 @@ Not built: the right-hand panel with the selected building's state (the top bar 
   to the HQ"). Goals panel with progress; end screen with 1-3 stars and "Keep building" (sandbox, no fail).
 - Pace the numbers so a map takes 15-20 minutes.
 
-## Iteration 8: comedy and polish
+## Iteration 8: comedy and polish (done)
 
 - `src/content/barks.ts`: at least 6 per building type, 10 for carriers; speech bubbles at most one per settler, every
   20-40 s; a missing-input icon with a bark.

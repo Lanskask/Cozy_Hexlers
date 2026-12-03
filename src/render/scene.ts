@@ -120,6 +120,7 @@ export function startScene(canvas: HTMLCanvasElement) {
       }
       if (c.path.length) place(v.obj, c.at, c.path[0], c.t)
       else place(v.obj, c.at, c.at, 0)
+      v.obj.userData.play(w.time < w.cheerUntil ? 'jump' : c.napping ? 'sit' : c.path.length ? 'walk' : 'idle')
       for (const m of v.mixers) m.update(dt)
     }
   }
@@ -141,6 +142,7 @@ export function startScene(canvas: HTMLCanvasElement) {
         const p = hexToWorld(b.hex)
         v.obj.position.set(p.x + 0.25, TOP, p.z + 0.15) // standing next to the building
       } else if (k.path.length) place(v.obj, k.at, k.path[0], k.t)
+      v.obj.userData.play(w.time < w.cheerUntil ? 'jump' : b?.pose === 'fist' ? 'attack-melee-right' : 'idle')
       for (const m of v.mixers) m.update(dt)
     }
   }
@@ -240,10 +242,21 @@ export function startScene(canvas: HTMLCanvasElement) {
       }
     },
     /** Screen position (CSS pixels) of the top of hex `h`, for DOM overlays. */
-    project(h: Hex) {
+    project(h: Hex, up = 0.5) {
       const p = hexToWorld(h)
-      const v = new THREE.Vector3(p.x, TOP + 0.5, p.z).project(rig.cam)
+      const v = new THREE.Vector3(p.x, TOP + up, p.z).project(rig.cam)
       return { x: ((v.x + 1) / 2) * innerWidth, y: ((1 - v.y) / 2) * innerHeight }
+    },
+    /** Screen position above a bubble speaker (`c<id>` carrier, `b<hexKey>` building), or null if it is not on screen. */
+    anchor(key: string) {
+      if (key[0] === 'b') {
+        const [q, r] = key.slice(1).split(',').map(Number)
+        return this.project({ q, r }, 1.2)
+      }
+      const v = carrierView.get(+key.slice(1))
+      if (!v) return null
+      const p = v.obj.position.clone().add(new THREE.Vector3(0, 0.95, 0)).project(rig.cam)
+      return { x: ((p.x + 1) / 2) * innerWidth, y: ((1 - p.y) / 2) * innerHeight }
     },
     setSpeed(s: number) {
       speed = s

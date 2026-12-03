@@ -42,6 +42,12 @@ headquarters and back as input, the mill grinds it to flour and the bakery bakes
 headquarters (nothing eats it yet). The top bar shows logs, planks, stone, grain, flour, bread, busy/total carriers and
 the speed (pause, x1, x2, x3). You start with 8 carriers and get one more every minute, up to 30.
 
+Comedy and polish: settlers speak in short bubbles (one per settler, every 20-40 s); a worker without input shows a
+small "no logs" tag; an idle carrier standing on a road sits down and naps (Zzz); a woodcutter shakes his fist when he
+grumbles; everybody jumps when a goal is reached. Left-click a building or hex with no tool picked to see its state,
+missing input, progress bar and points in the info panel. Keys `1`-`6` pick a building, `R` road, `X` demolish, `Esc`
+clears. The Credits button (bottom left) lists the Kenney kits. The texts are in `src/content/barks.ts`.
+
 ## Assets
 
 The Kenney zips live unpacked in `assets-raw/` (not committed). `src/assets/catalog.ts` maps game concepts to models;
