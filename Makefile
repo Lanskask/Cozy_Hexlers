@@ -1,14 +1,23 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup assets dev build test lint verify open
+PY := PYTHONPATH=scripts scripts/.venv/bin/python
+
+.PHONY: help setup scripts-setup scripts-test assets dev build test lint verify screenshot open
 
 help: ## Show this help
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
 
 setup: ## Install dependencies
 	bun install
 
+scripts-setup: ## Create scripts/.venv with Python playwright and pytest
+	python3 -m venv scripts/.venv
+	scripts/.venv/bin/pip install -q -r scripts/requirements.txt
+
+scripts-test: ## Run the tests of scripts/common
+	$(PY) -m pytest -q scripts/tests
+
 assets: ## Copy the models listed in src/assets/catalog.ts from assets-raw/
-	bun scripts/copy-assets.mjs
+	$(PY) scripts/copy_assets.py
 
 dev: ## Start the dev server with hot reload
 	bun run dev
@@ -22,8 +31,12 @@ test: ## Run unit tests
 lint: ## Type-check
 	bun run lint
 
-verify: build ## Open dist/index.html over file:// in headless Chrome and check for console errors
-	bun run verify
+verify: build ## Headless Chrome on dist/index.html: no console errors, then the stage chain check and screenshots
+	$(PY) scripts/verify_build.py
+	$(PY) scripts/stages/iteration_5_full_chain.py
+
+screenshot: build ## Screenshot the built game into dist-screenshot.png
+	$(PY) scripts/screenshot.py
 
 open: build ## Build and open the game in the default browser
 	open dist/index.html
