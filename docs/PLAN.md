@@ -17,7 +17,7 @@ iteration is committed.
 | 6   | Watchtower and territory growth                | Done                                           |
 | 7   | Scoring, goals, end screen, sandbox            | Done                                           |
 | 8   | Comedy and polish                              | Done                                           |
-| 9   | Saves                                          | Planned                                        |
+| 9   | Saves                                          | Done                                           |
 
 ## Architecture rules (all iterations)
 
