@@ -12,6 +12,8 @@ Run `make` to list the commands. The usual ones:
 - `make build` writes `dist/index.html`, a single file you can open by double-clicking it (no server, no internet).
 - `make scripts-setup` once, then `make verify` opens that file over `file://` in headless Chrome, fails on console
   errors and runs the iteration chain check. All scripts are described in `scripts/README.md`.
+- `make size-study` renders the size and footprint pictures of `docs/SIZE_STUDY.md` into `docs/size-study/` (separate
+  throwaway page, not part of the game build).
 - `make test` runs the unit tests, `make lint` type-checks.
 
 ## Playing
