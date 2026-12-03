@@ -14,6 +14,8 @@ Run `make` to list the commands. The usual ones:
   errors and runs the iteration chain check. All scripts are described in `scripts/README.md`.
 - `make size-study` renders the size and footprint pictures of `docs/SIZE_STUDY.md` into `docs/size-study/` (separate
   throwaway page, not part of the game build).
+- `make goals-reachable` lets a bot play 8 seeds and shows when each goal is done; `make soak` is a 10-minute stability
+  run.
 - `make test` runs the unit tests, `make lint` type-checks.
 
 ## Playing

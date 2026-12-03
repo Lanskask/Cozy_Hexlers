@@ -5,10 +5,10 @@ Answer (this run): see the OK line; before the fix in ui/endScreen.ts the button
 end screen never closed.
 Usage: PYTHONPATH=scripts scripts/.venv/bin/python scripts/stages/iteration_9_verifier.py
 """
-from common import open_game, report, shot, world
+from common import finish_goals, open_game, report, shot, world
 
 with open_game(width=1280, height=800) as (page, problems):
-    page.evaluate("() => { const w = window.world; w.goals = w.goals.filter((g) => g.kind === 'points'); w.production = w.goals[0].target }")
+    finish_goals(page)
     page.wait_for_selector("#endscreen")
     page.click("#savebar [data-open]")
     page.click("[data-save='1']")

@@ -4,7 +4,7 @@ Reusable across stages: no. It asserts iteration-8 DOM (#bubbles .bubble, #info,
 Usage: make verify (or PYTHONPATH=scripts python scripts/stages/iteration_8_comedy.py)
 Writes dist-bubbles.png, dist-nap.png, dist-info.png, dist-credits.png and dist-cheer.png (end screen over the island).
 """
-from common import open_game, report, shot, world
+from common import finish_goals, open_game, report, shot, world
 from common.chain import BUILD_CHAIN_JS
 
 with open_game(width=1280, height=800) as (page, problems):
@@ -64,7 +64,7 @@ with open_game(width=1280, height=800) as (page, problems):
         problems.append("Esc did not close the credits")
 
     # Goal reached: everyone jumps, the end screen shows, and the seed bar below it must still be clickable.
-    page.evaluate("() => { const w = window.world; w.goals = w.goals.filter((g) => g.kind === 'points'); w.production = w.goals[0].target }")
+    finish_goals(page)
     page.wait_for_timeout(250)
     cheer = world(page, "window.world.cheerUntil > window.world.time")
     print("cheering:", cheer)
