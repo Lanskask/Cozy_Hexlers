@@ -7,7 +7,7 @@
 | Castle Kit is not used yet                                                       | HQ and watchtower exist in Hexagon Kit at the right scale; flags can come in a later iteration      |
 | Models are copied by `scripts/copy_assets.py` with `gltf-transform cp`           | Kenney GLBs reference an external `colormap.png`; embedding it is required for the file:// build    |
 | Single-file build via `vite-plugin-singlefile`                                   | Requirement: `dist/index.html` works by double-click (file://)                                      |
-| Headless check uses `playwright-core` with the installed Google Chrome           | Avoids downloading a browser; measured: build opens with no console errors                          |
+| Headless check uses Python `playwright` with the installed Google Chrome         | Avoids downloading a browser; `playwright-core` (Node) was removed, nothing used it                 |
 | Hex tile width is 1.0, pointy-top; row spacing is sqrt(3)/2                      | Measured from Kenney tiles with `scripts/inspect_glb.py`                                            |
 | Unused kit folder `assets-raw/Kenney Donation version 1b` is ignored             | It contains audio; sound is out of scope                                                            |
 
@@ -100,3 +100,21 @@
 - **Scripts are Python with a shared `scripts/common` package** (user requirement: one Python script per script used).
   Python `playwright` in `scripts/.venv` (gitignored, `make scripts-setup`) drives the installed Chrome: no global
   install and no Node runner. Generic scripts live at the top of `scripts/`, per-iteration checks in `scripts/stages/`.
+
+## Iteration 6: watchtower and territory
+
+- **Territory is derived, not stored.** `World.owned` is the HQ disc (radius 3) plus a radius-2 disc around every
+  watchtower whose state is not `site` or `building`; it is cached and rebuilt when a tower finishes or is demolished
+  (`territoryRev` tells the renderer to redraw the border). Reason: nothing to keep in sync with the buildings. The
+  roads rule "within radius of the HQ" and the placement rule now both read `World.owns`. `World.territoryCount()` is
+  there for the "Own 60 hexes" goal in iteration 7.
+- **A watchtower must be placed inside the current territory** (same rule as any building), so towers chain outwards.
+- **Demolishing a tower shrinks the territory; what stands outside stays** (roads, buildings, fields keep working) but
+  nothing new can be added there. Reason: simplest rule; destroying player work on a click would feel bad. A second
+  tower built from the first keeps its own disc after the first is demolished (union of discs, no dependency graph).
+- **The tower model stays `building-tower` from the Hexagon Kit**, not the Castle Kit: it already exists at the right
+  scale (see the Castle Kit decision above). Placeholder fallback is unchanged.
+- **The stage script tries a few seeds** until a tower fits on the edge of the territory: on the default island
+  mountains block the way east, so the tower would only add 3 hexes.
+- **`territoryCount()` counts land hexes only** (tiles that exist and are not water); `owned`, `owns` and the border
+  still cover the whole discs. Reason: a tower on the shore would otherwise add sea hexes to the "Own N hexes" goal.

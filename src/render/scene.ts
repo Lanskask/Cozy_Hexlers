@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { BUILD_TIME, FIELD_GROW_SECS, TERRITORY_RADIUS, type Item } from '../content/balance'
+import { BUILD_TIME, FIELD_GROW_SECS, type Item } from '../content/balance'
 import { hexToWorld, worldToHex, type Hex } from '../sim/hex'
 import { hexKey, neighbours } from '../sim/mapgen'
 import type { Building, Worker, World } from '../sim/world'
@@ -65,6 +65,8 @@ export function startScene(canvas: HTMLCanvasElement) {
   const roadView = new THREE.Group()
   const buildingView = new THREE.Group()
   const fieldView = new THREE.Group()
+  const borderView = new THREE.Group()
+  let borderRev = -1
   const carrierView = new Map<number, { obj: THREE.Group; mixers: THREE.AnimationMixer[]; item: Item | null; itemObj?: THREE.Group }>()
   const workerView = new Map<Worker, { obj: THREE.Group; mixers: THREE.AnimationMixer[] }>()
   const buildingObjs = new Map<string, { b: Building; obj: THREE.Group }>()
@@ -80,6 +82,7 @@ export function startScene(canvas: HTMLCanvasElement) {
     if (world) {
       for (acc += dt * speed; acc >= STEP; acc -= STEP) world.tick(STEP)
       while (clearedSeen < world.cleared.length && view) clearForest(view, world.cleared[clearedSeen++])
+      if (borderRev !== world.territoryRev) borderView.clear(), borderView.add(territoryBorder(world)), (borderRev = world.territoryRev)
       syncBuildings(world)
       syncFields(world)
       syncWorkers(world, dt * speed)
@@ -184,26 +187,22 @@ export function startScene(canvas: HTMLCanvasElement) {
     }
   }
 
-  /** Thin gold bars along every edge of the territory that faces outwards. */
-  function territoryBorder(hq: Hex): THREE.Group {
+  /** Thin gold bars along every edge of the territory (HQ disc plus towers) that faces outwards. */
+  function territoryBorder(w: World): THREE.Group {
     const g = new THREE.Group()
     const bar = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.05, 0.06), new THREE.MeshBasicMaterial({ color: 0xffc933 }))
     const dirs = [{ q: 1, r: 0 }, { q: 0, r: 1 }, { q: -1, r: 1 }, { q: -1, r: 0 }, { q: 0, r: -1 }, { q: 1, r: -1 }]
-    const inside = (h: Hex) => Math.max(Math.abs(h.q - hq.q), Math.abs(h.r - hq.r), Math.abs(h.q + h.r - hq.q - hq.r)) <= TERRITORY_RADIUS
-    for (let q = -TERRITORY_RADIUS; q <= TERRITORY_RADIUS; q++) {
-      for (let r = -TERRITORY_RADIUS; r <= TERRITORY_RADIUS; r++) {
-        const h = { q: hq.q + q, r: hq.r + r }
-        if (!inside(h)) continue
-        const c = hexToWorld(h)
-        dirs.forEach((d, i) => {
-          if (inside({ q: h.q + d.q, r: h.r + d.r })) return
-          const angle = (i * Math.PI) / 3 // direction of the neighbour on the ground plane
-          const e = bar.clone()
-          e.position.set(c.x + Math.cos(angle) * 0.5, TOP + 0.03, c.z + Math.sin(angle) * 0.5)
-          e.rotation.y = -(angle + Math.PI / 2)
-          g.add(e)
-        })
-      }
+    for (const k of w.owned) {
+      const [q, r] = k.split(',').map(Number)
+      const c = hexToWorld({ q, r })
+      dirs.forEach((d, i) => {
+        if (w.owns({ q: q + d.q, r: r + d.r })) return
+        const angle = (i * Math.PI) / 3 // direction of the neighbour on the ground plane
+        const e = bar.clone()
+        e.position.set(c.x + Math.cos(angle) * 0.5, TOP + 0.03, c.z + Math.sin(angle) * 0.5)
+        e.rotation.y = -(angle + Math.PI / 2)
+        g.add(e)
+      })
     }
     return g
   }
@@ -224,7 +223,8 @@ export function startScene(canvas: HTMLCanvasElement) {
       const hq = spawn('building.hq')
       const { x, z } = hexToWorld(w.map.hq)
       hq.position.set(x, 0.01, z)
-      view.add(hq, territoryBorder(w.map.hq), roadView, fieldView, buildingView)
+      view.add(hq, borderView, roadView, fieldView, buildingView)
+      borderRev = -1
       scene.add(view)
       this.refreshRoads()
     },

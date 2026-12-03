@@ -1,8 +1,8 @@
 import {
   BUILD_TIME, BUILDINGS, CARRIER_EVERY, CARRIER_SPEED, FIELD_GROW_SECS, FIELD_SOW_SECS, FOREST_TREES, MAX_CARRIERS, OUTBOX_MAX, START_CARRIERS,
-  START_STOCK, TERRITORY_RADIUS, type BuildingType, type Item,
+  START_STOCK, TERRITORY_RADIUS, TOWER_RADIUS, type BuildingType, type Item,
 } from '../content/balance'
-import { hexDistance, hexesInRadius, type Hex } from './hex'
+import { hexesInRadius, type Hex } from './hex'
 import { hexKey, neighbours, type GameMap } from './mapgen'
 
 type Items = Partial<Record<Item, number>>
@@ -76,6 +76,9 @@ export class World {
   queue: Job[] = []
   time = 0
   private reach: Set<string> | null = null
+  private ownedCache: Set<string> | null = null
+  /** Grows whenever the territory changes, so the renderer knows when to redraw the border. */
+  territoryRev = 0
 
   constructor(public map: GameMap) {
     this.carriers = Array.from({ length: START_CARRIERS }, (_, id) => this.newCarrier(id))
@@ -98,6 +101,27 @@ export class World {
   /** A hex carriers can stand on: a road or the HQ. */
   private linked = (h: Hex) => this.isHq(h) || this.roads.has(hexKey(h))
 
+  /** The owned hexes: the HQ disc plus a disc around every finished watchtower. */
+  get owned(): Set<string> {
+    if (!this.ownedCache) {
+      const s = new Set(hexesInRadius(this.map.hq, TERRITORY_RADIUS).map(hexKey))
+      for (const b of this.buildings.values()) {
+        if (b.type === 'watchtower' && b.state !== 'site' && b.state !== 'building') {
+          for (const h of hexesInRadius(b.hex, TOWER_RADIUS)) s.add(hexKey(h))
+        }
+      }
+      this.ownedCache = s
+    }
+    return this.ownedCache
+  }
+  owns = (h: Hex) => this.owned.has(hexKey(h))
+  /** Owned land hexes (water and off-map hexes inside a disc do not count). */
+  territoryCount = () => [...this.owned].filter((k) => { const t = this.map.tiles.get(k)?.terrain; return t && t !== 'water' }).length
+  private territoryChanged() {
+    this.ownedCache = null
+    this.territoryRev++
+  }
+
   /** Roads go on meadow inside the territory and must touch the headquarters or another road. */
   canBuildRoad(h: Hex): boolean {
     const key = hexKey(h)
@@ -107,7 +131,7 @@ export class World {
       !this.roads.has(key) &&
       !this.buildings.has(key) &&
       !this.fields.has(key) &&
-      hexDistance(h, this.map.hq) <= TERRITORY_RADIUS &&
+      this.owns(h) &&
       neighbours(h).some(this.linked)
     )
   }
@@ -140,7 +164,7 @@ export class World {
       !this.roads.has(key) &&
       !this.buildings.has(key) &&
       !this.fields.has(key) &&
-      hexDistance(h, this.map.hq) <= TERRITORY_RADIUS &&
+      this.owns(h) &&
       (!BUILDINGS[type].fields || this.fieldSpots(h).length > 0) &&
       (!near || hexesInRadius(h, near.radius).some((n) => this.map.tiles.get(hexKey(n))?.terrain === near.terrain)) &&
       this.entranceFor(h) >= 0
@@ -181,6 +205,7 @@ export class World {
     this.workers = this.workers.filter((w) => w.building !== key)
     for (const [k, f] of this.fields) if (f.mill === key) this.fields.delete(k)
     this.buildings.delete(key)
+    if (b.type === 'watchtower') this.territoryChanged()
     this.reaim()
     return true
   }
@@ -404,7 +429,7 @@ export class World {
     }
     if (b.state === 'building') {
       b.timer -= dt
-      if (b.timer <= 0) b.state = 'idle', b.inbox = {}
+      if (b.timer <= 0) b.state = 'idle', b.inbox = {}, b.type === 'watchtower' && this.territoryChanged()
       return
     }
     const work = BUILDINGS[b.type].work
