@@ -1,7 +1,10 @@
 import {
   BUILD_TIME, BUILDINGS, CARRIER_EVERY, CARRIER_SPEED, FIELD_GROW_SECS, FIELD_SOW_SECS, FOREST_TREES, MAX_CARRIERS, OUTBOX_MAX, START_CARRIERS,
-  START_STOCK, TERRITORY_RADIUS, TOWER_RADIUS, type BuildingType, type Item,
+  START_STOCK, TERRITORY_RADIUS, TOWER_RADIUS, DELIVERY_POINTS, type BuildingType, type Item,
 } from '../content/balance'
+import { GOALS, type Goal } from '../content/goals'
+import { updateGoals } from './goals'
+import { adjacency } from './score'
 import { hexesInRadius, type Hex } from './hex'
 import { hexKey, neighbours, type GameMap } from './mapgen'
 
@@ -53,7 +56,12 @@ export interface Building {
   worker: boolean
   /** Seconds until a mill plants its next field. */
   sow: number
+  /** Adjacency points this building currently earns (see score.ts). */
+  points: number
 }
+
+/** Points earned at `hex`, for the "+5" pop-up; the UI reads new entries by index. */
+export interface Gain { hex: Hex; points: number }
 
 /** A grain field owned by the mill (its hex key) next to it; `grown` counts seconds up to `FIELD_GROW_SECS`. */
 export interface Field {
@@ -75,6 +83,16 @@ export class World {
   /** Jobs that wait for a free carrier, oldest first. */
   queue: Job[] = []
   time = 0
+  /** Production points banked so far; `score` adds the adjacency points of the buildings. */
+  production = 0
+  gains: Gain[] = []
+  /** Items made by buildings so far. */
+  made: Record<Item, number> = { log: 0, plank: 0, stone: 0, grain: 0, flour: 0, bread: 0 }
+  goals: Goal[] = GOALS
+  done = new Set<string>()
+  /** playing -> end (all goals done, the end screen shows) -> sandbox (after "Keep building"); never goes back. */
+  endState: 'playing' | 'end' | 'sandbox' = 'playing'
+  stars = 0
   private reach: Set<string> | null = null
   private ownedCache: Set<string> | null = null
   /** Grows whenever the territory changes, so the renderer knows when to redraw the border. */
@@ -91,6 +109,23 @@ export class World {
 
   get busyCarriers() {
     return this.carriers.filter((c) => c.job).length
+  }
+
+  get score() {
+    let n = this.production
+    for (const b of this.buildings.values()) n += b.points
+    return n
+  }
+  keepBuilding() {
+    if (this.endState === 'end') this.endState = 'sandbox'
+  }
+  /** Recalculates every building's adjacency points; a rise is reported as a gain. */
+  private refreshScore() {
+    for (const b of this.buildings.values()) {
+      const n = adjacency(this, b.type, b.hex)
+      if (n > b.points) this.gains.push({ hex: b.hex, points: n - b.points })
+      b.points = n
+    }
   }
 
   private isHq = (h: Hex) => hexKey(h) === hexKey(this.map.hq)
@@ -181,9 +216,10 @@ export class World {
   place(type: BuildingType, h: Hex): boolean {
     if (!this.canPlace(type, h)) return false
     this.buildings.set(hexKey(h), {
-      type, hex: h, entrance: this.entranceFor(h), state: 'site', inbox: {}, incoming: {}, outbox: [], timer: 0, worker: false, sow: 0,
+      type, hex: h, entrance: this.entranceFor(h), state: 'site', inbox: {}, incoming: {}, outbox: [], timer: 0, worker: false, sow: 0, points: 0,
     })
     this.reaim()
+    this.refreshScore()
     return true
   }
 
@@ -261,7 +297,7 @@ export class World {
     return (this.reach ??= new Set(this.bfs(this.map.hq).dist.keys()))
   }
 
-  private connected(b: Building): boolean {
+  connected(b: Building): boolean {
     const d = this.door(b)
     return !!d && this.reachable().has(hexKey(d))
   }
@@ -384,6 +420,7 @@ export class World {
         const t = this.buildings.get(hexKey(j.to))
         if (t) t.inbox[j.item] = (t.inbox[j.item] ?? 0) + 1, t.incoming[j.item]!--
         else this.stock[j.item]++
+        if (!this.isHq(j.from)) this.production += DELIVERY_POINTS[j.item], this.gains.push({ hex: j.to, points: DELIVERY_POINTS[j.item] })
         c.job = null
         c.carrying = null
         const d = t && this.door(t)
@@ -445,6 +482,7 @@ export class World {
       b.timer -= dt
       if (b.timer > 0) return
       b.outbox.push({ item: work.out, claimed: false })
+      this.made[work.out]++
     }
     b.state = this.startWork(b) ? 'working' : 'blocked'
   }
@@ -482,11 +520,13 @@ export class World {
       this.carriers.push(this.newCarrier(this.carriers.length))
     }
     for (const b of this.buildings.values()) this.updateBuilding(b, dt)
+    this.refreshScore()
     this.makeJobs()
     this.assign()
     for (const c of this.carriers) if (this.move(c, dt)) this.arrive(c)
     for (const w of this.workers) {
       if (this.move(w, dt)) this.buildings.get(w.building)!.worker = true
     }
+    updateGoals(this)
   }
 }

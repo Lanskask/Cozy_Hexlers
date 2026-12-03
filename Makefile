@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 PY := PYTHONPATH=scripts scripts/.venv/bin/python
 
-.PHONY: help setup scripts-setup scripts-test assets dev build test lint verify screenshot open
+.PHONY: help setup scripts-setup scripts-test goals-reachable assets dev build test lint verify screenshot open
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -15,6 +15,9 @@ scripts-setup: ## Create scripts/.venv with Python playwright and pytest
 
 scripts-test: ## Run the tests of scripts/common
 	$(PY) -m pytest -q scripts/tests
+
+goals-reachable: build ## Bot plays several seeds in headless Chrome: is the hex goal reachable, when are goals done
+	$(PY) scripts/stages/iteration_7_goals_reachable.py
 
 assets: ## Copy the models listed in src/assets/catalog.ts from assets-raw/
 	$(PY) scripts/copy_assets.py
@@ -35,6 +38,7 @@ verify: build ## Headless Chrome on dist/index.html: no console errors, then the
 	$(PY) scripts/verify_build.py
 	$(PY) scripts/stages/iteration_5_full_chain.py
 	$(PY) scripts/stages/iteration_6_watchtower.py
+	$(PY) scripts/stages/iteration_7_scoring.py
 
 screenshot: build ## Screenshot the built game into dist-screenshot.png
 	$(PY) scripts/screenshot.py

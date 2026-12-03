@@ -26,6 +26,13 @@ The headquarters owns the hexes within 3. A watchtower (2 planks, 4 stone; place
 hexes within 2 of itself once it is finished, not while it is a construction site. The gold border follows the whole
 territory and the top bar shows `Own N hexes`. Demolishing a tower shrinks the territory again.
 
+Score and goals: buildings earn adjacency points (woodcutter per forest hex in range, quarry per rock hex, mill per
+field, bakery next to a mill) and every good a building delivers earns production points. With a building tool picked,
+hovering a legal hex shows the points the placement would add, and a "+5" floats up whenever points are earned. The top
+bar shows `Score`, the Goals panel under it shows progress bars. When every goal is done an end screen shows the score
+and 1-3 stars; "Keep building" continues in sandbox mode (there is no fail state). A new seed resets score and goals.
+The numbers are in `src/content/balance.ts` and `src/content/goals.ts`.
+
 A new building is a construction site: carriers bring its planks and stone from the headquarters over your roads, then
 it builds for a few seconds. A building needs a road (or the headquarters) next to its entrance to get anything. Chain:
 woodcutter fells trees (5 per forest hex) and makes logs, the sawmill turns logs into planks, and whatever nobody needs

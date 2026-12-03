@@ -239,6 +239,12 @@ export function startScene(canvas: HTMLCanvasElement) {
         roadView.add(t)
       }
     },
+    /** Screen position (CSS pixels) of the top of hex `h`, for DOM overlays. */
+    project(h: Hex) {
+      const p = hexToWorld(h)
+      const v = new THREE.Vector3(p.x, TOP + 0.5, p.z).project(rig.cam)
+      return { x: ((v.x + 1) / 2) * innerWidth, y: ((1 - v.y) / 2) * innerHeight }
+    },
     setSpeed(s: number) {
       speed = s
     },

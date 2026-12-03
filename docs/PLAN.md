@@ -15,7 +15,7 @@ iteration is committed.
 | 4   | First chain: woodcutter, sawmill, construction | Done                                           |
 | 5   | Quarry, mill with fields, bakery, bread        | Done                                           |
 | 6   | Watchtower and territory growth                | Done                                           |
-| 7   | Scoring, goals, end screen, sandbox            | Planned                                        |
+| 7   | Scoring, goals, end screen, sandbox            | Done                                           |
 | 8   | Comedy and polish                              | Planned                                        |
 | 9   | Saves                                          | Planned                                        |
 
@@ -105,7 +105,7 @@ Not built: the right-hand panel with the selected building's state (the top bar 
 - Border drawing generalises from the current radius-3 hexagon to "edges between owned and not owned hexes".
 - Roads and buildings use `owned`. Tests: ownership union, border edges.
 
-## Iteration 7: scoring and goals
+## Iteration 7: scoring and goals (done)
 
 - `src/sim/scoring.ts`: adjacency points (woodcutter per forest hex, quarry per rock hex, mill per field, bakery next to
   a mill bonus) recomputed when the map changes; production points per delivered good.

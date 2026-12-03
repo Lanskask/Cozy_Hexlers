@@ -10,3 +10,6 @@ dist-tower-before.png
 scripts/.venv/
 __pycache__/
 .pytest_cache/
+dist-score.png
+dist-preview.png
+dist-end.png
